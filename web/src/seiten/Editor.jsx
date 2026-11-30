@@ -112,7 +112,7 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
           <h2 id="ed-vorschau" className="editor__vorschau-titel">Vorschau</h2>
           <div className="artikel">
             {f.coverImage && <img src={f.coverImage} alt="" />}
-            {f.title && <h1>{f.title}</h1>}
+            {f.title && <h2>{f.title}</h2>}
             {f.body.trim() ? <Markdown text={f.body} /> : <p className="editor__leer">Hier erscheint, was Du schreibst.</p>}
           </div>
         </section>

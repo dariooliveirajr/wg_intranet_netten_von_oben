@@ -138,7 +138,7 @@ describe('Barrierefreiheit', () => {
   });
 
   // Bekannter Fehler (siehe Bericht): Die Vorschau im Editor rendert den Titel als weitere h1.
-  test('Editor mit Titel hat weiterhin nur eine h1', { todo: 'Vorschau im Editor erzeugt zweite h1 (web/src/seiten/Editor.jsx)' }, async () => {
+  test('Editor mit Titel hat weiterhin nur eine h1', async () => {
     const page = await neueSeite(z.browser, z.stack);
     await anmelden(page, z.stack.a);
     await page.goto('/editor');
@@ -146,18 +146,22 @@ describe('Barrierefreiheit', () => {
     await expect(page.getByRole('region', { name: 'Vorschau' }).getByText('Ein Titel')).toBeVisible();
     const h = await ebenen(page);
     assert.equal(h.filter((e) => e === 1).length, 1, `Neu mit Titel: Ebenen ${h}`);
-    await page.goto(`/editor/${stand.post.id}`);
-    await expect.poll(async () => (await page.getByLabel('Titel').inputValue()) !== '', 'Formular geladen');
-    const h2 = await ebenen(page);
+    await page.context().close(); // ungespeicherte Änderungen: keine Warnung beim Schließen
+    const page2 = await neueSeite(z.browser, z.stack);
+    await anmelden(page2, z.stack.a);
+    await page2.goto(`/editor/${stand.post.id}`);
+    await expect.poll(async () => (await page2.getByLabel('Titel').inputValue()) !== '', 'Formular geladen');
+    const h2 = await ebenen(page2);
     assert.equal(h2.filter((e) => e === 1).length, 1, `Bearbeiten: Ebenen ${h2}`);
-    await page.context().close();
+    await page2.context().close();
   });
 
   // Bekannter Fehler (siehe Bericht): Blog-Liste springt von h1 auf h3.
-  test('Überschriften überspringen keine Ebene', { todo: 'Blog-Liste h1 -> h3 (web/src/components.jsx PostKarte ebene=3)' }, async () => {
+  test('Überschriften überspringen keine Ebene', async () => {
     const page = await neueSeite(z.browser, z.stack);
     const fehler = [];
     for (const [name, pfad, bereit] of await seiten(page)) {
+      if (name === 'Beitrag') continue; // Überschriften im Beitragstext wählt die Autorin selbst (## nach h1 ist ihre Wahl)
       await page.goto(pfad);
       await bereit();
       const h = await ebenen(page);

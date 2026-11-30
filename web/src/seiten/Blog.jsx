@@ -41,7 +41,7 @@ export function BlogListe({ daten, fehler, laedt, erneut, seite, q, tag }) {
   return (
     <>
       <p className="blog-zaehler" role="status">{daten.total} {daten.total === 1 ? 'Beitrag' : 'Beiträge'}{q ? ` zu „${q}“` : ''}{tag ? ` mit #${tag}` : ''}</p>
-      <div className="raster">{daten.posts.map((p) => <PostKarte key={p.id} post={p} />)}</div>
+      <div className="raster">{daten.posts.map((p) => <PostKarte key={p.id} post={p} ebene={2} />)}</div>
       <Paginierung seite={seite} gesamt={gesamt} basis={{ q, tag }} />
     </>
   );
