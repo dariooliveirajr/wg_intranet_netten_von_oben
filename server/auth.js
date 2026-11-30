@@ -1,7 +1,8 @@
 import { randomBytes, timingSafeEqual, createHmac, createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { sendNoContent, sendJson } from './router.js';
+import { HttpError, readJson, sendNoContent, sendJson } from './router.js';
+import { clientIp, createLimiter } from './limiter.js';
 
 export const COOKIE_NAME = 'wg_session';
 export const SESSION_SECONDS = 14 * 24 * 60 * 60;
@@ -59,23 +60,50 @@ export function gleicherText(a, b) {
 
 /**
  * Moderation (ADR 0009): ein gemeinsames Passwort aus WG_ADMIN_PASSWORD, kein Konto.
- * Ohne Passwort ist Moderation aus.
+ * Ohne Passwort ist Moderation aus. Der Signaturschlüssel hängt am Passwort: Wird es geändert,
+ * verfallen alle Moderations-Sitzungen.
  */
-export function createAuth({ dataDir }) {
+export function createAuth({ dataDir, adminPassword, loginMaxAttempts = 10, loginWindowMs = 15 * 60 * 1000 }) {
+  const moderation = typeof adminPassword === 'string' && adminPassword.length > 0;
   const secret = loadSecret(dataDir);
+  const key = moderation ? `${secret}:${createHash('sha256').update(adminPassword).digest('hex')}` : secret;
+  const fehlversuche = createLimiter({
+    max: loginMaxAttempts,
+    windowMs: loginWindowMs,
+    message: 'Zu viele Anmeldeversuche. Bitte warte ein paar Minuten.',
+  });
 
-  function adminFromRequest() {
-    return false;
+  function adminFromRequest(req) {
+    if (!moderation) return false;
+    return verifySessionToken(key, parseCookies(req.headers.cookie)[COOKIE_NAME]);
   }
 
   function register(router) {
-    router.add('GET', '/api/auth/me', (ctx) => {
-      sendJson(ctx.res, 200, { admin: false, moderation: false });
+    router.add('POST', '/api/auth/login', async (ctx) => {
+      if (!moderation) throw new HttpError(404, 'Moderation ist hier nicht eingerichtet.');
+      const ip = clientIp(ctx.req);
+      const gesperrt = fehlversuche.blocked(ip);
+      if (gesperrt) throw gesperrt;
+      const body = await readJson(ctx.req);
+      if (typeof body.password !== 'string' || !body.password) {
+        throw new HttpError(400, 'Bitte das Passwort angeben.');
+      }
+      if (!gleicherText(body.password, adminPassword)) {
+        fehlversuche.fail(ip);
+        throw new HttpError(401, 'Das Passwort ist falsch.');
+      }
+      fehlversuche.reset(ip);
+      sendJson(ctx.res, 200, { admin: true }, { 'Set-Cookie': cookieHeader(createSessionToken(key), SESSION_SECONDS) });
     });
+
     router.add('POST', '/api/auth/logout', (ctx) => {
       sendNoContent(ctx.res, { 'Set-Cookie': cookieHeader('', 0) });
     });
+
+    router.add('GET', '/api/auth/me', (ctx) => {
+      sendJson(ctx.res, 200, { admin: ctx.admin, moderation });
+    });
   }
 
-  return { adminFromRequest, register, secret, parseCookies };
+  return { adminFromRequest, register };
 }
