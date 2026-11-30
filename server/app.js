@@ -75,7 +75,7 @@ export function createApp({
         return;
       }
       if (err instanceof HttpError) {
-        sendJson(res, err.status, { error: err.message }, err.status === 405 ? {} : {});
+        sendJson(res, err.status, { error: err.message });
       } else {
         console.error(err);
         sendJson(res, 500, { error: 'Interner Fehler.' });
