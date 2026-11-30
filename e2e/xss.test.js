@@ -79,7 +79,7 @@ describe('XSS', () => {
       assert.equal(await gast.evaluate(() => window.__alert), undefined, `alert auf ${pfad}`);
     }
     await gast.goto(stand.url);
-    assert.equal(await gast.title(), `${TITEL} – Die Netten von Oben`);
+    await expect(gast).toHaveTitle(`${TITEL} – Die Netten von Oben`);
     assert.deepEqual(gast.dialoge, []);
 
     // CSP als zweite Verteidigungslinie
