@@ -29,14 +29,14 @@ async function anfrage(methode, pfad, { json, roh, typ, token } = {}) {
   let body;
   if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
   else if (roh !== undefined) { headers['Content-Type'] = typ; body = roh; }
-  else if (methode !== 'GET') { headers['Content-Type'] = 'application/json'; body = '{}'; }
+  else if (methode === 'POST') { headers['Content-Type'] = 'application/json'; body = '{}'; }
   let res;
   try {
     res = await fetch(pfad, { method: methode, headers, body, credentials: 'same-origin' });
   } catch {
     throw new ApiFehler('Der Server ist gerade nicht erreichbar. Bist Du noch im WLAN?', 0);
   }
-  if (res.status === 204) return null;
+  if (res.status === 204) { await res.text().catch(() => ''); return null; }
   let daten = null;
   try { daten = await res.json(); } catch { /* kein JSON */ }
   if (!res.ok) throw new ApiFehler(fehlertext(res.status, daten), res.status);

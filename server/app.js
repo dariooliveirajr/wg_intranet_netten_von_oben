@@ -78,6 +78,8 @@ export function createApp({
         ctx.admin = auth.adminFromRequest(req);
         ctx.params = m.params;
         await m.handler(ctx);
+        // Nicht gelesenen Anfrage-Body verwerfen, sonst bricht der Browser die Anfrage trotz Antwort ab.
+        if (!req.readableEnded) req.resume();
         return;
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Methode nicht erlaubt.');
@@ -87,6 +89,7 @@ export function createApp({
       }
       serveStatic(ctx);
     } catch (err) {
+      if (!req.readableEnded) req.resume();
       if (res.headersSent) {
         res.destroy();
         return;
