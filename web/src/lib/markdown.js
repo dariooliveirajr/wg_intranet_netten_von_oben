@@ -12,7 +12,7 @@ export function sichereUrl(url, { nurBild = false } = {}) {
   const m = /^([a-zA-Z][a-zA-Z0-9+.-]*:)/.exec(rein);
   if (m) {
     const p = m[1].toLowerCase();
-    if (!SICHERE_PROTOKOLE.includes(p)) return null;
+    if (!SICHERE_PROTOKOLLE.includes(p)) return null;
     if (nurBild && p === 'mailto:') return null;
     return rein;
   }
