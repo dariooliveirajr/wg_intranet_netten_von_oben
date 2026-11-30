@@ -1,0 +1,56 @@
+// fetch-Wrapper für die JSON-API (siehe docs/DESIGN.md, API-Vertrag).
+import { baueQuery } from './lib/routes.js';
+
+export class ApiFehler extends Error {
+  constructor(message, status) { super(message); this.name = 'ApiFehler'; this.status = status; }
+}
+
+const STANDARDTEXTE = {
+  400: 'Die Eingabe passt nicht. Bitte prüfe sie noch einmal.',
+  401: 'Bitte melde Dich an.',
+  403: 'Das darfst Du leider nicht.',
+  404: 'Das gibt es nicht (mehr).',
+  413: 'Die Datei ist zu groß (höchstens 5 MB).',
+  415: 'Dieses Dateiformat wird nicht unterstützt.',
+  429: 'Zu viele Versuche. Warte kurz und probiere es dann noch einmal.',
+};
+
+export function fehlertext(status, daten) {
+  if (daten && typeof daten.error === 'string' && daten.error) return daten.error;
+  if (STANDARDTEXTE[status]) return STANDARDTEXTE[status];
+  if (status >= 500) return 'Auf dem Server ist etwas schiefgegangen. Versuch es gleich noch einmal.';
+  return `Unerwarteter Fehler (${status}).`;
+}
+
+async function anfrage(methode, pfad, { json, roh, typ } = {}) {
+  const headers = {};
+  let body;
+  if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
+  else if (roh !== undefined) { headers['Content-Type'] = typ; body = roh; }
+  else if (methode !== 'GET') { headers['Content-Type'] = 'application/json'; body = '{}'; }
+  let res;
+  try {
+    res = await fetch(pfad, { method: methode, headers, body, credentials: 'same-origin' });
+  } catch {
+    throw new ApiFehler('Der Server ist gerade nicht erreichbar. Bist Du noch im WLAN?', 0);
+  }
+  if (res.status === 204) return null;
+  let daten = null;
+  try { daten = await res.json(); } catch { /* kein JSON */ }
+  if (!res.ok) throw new ApiFehler(fehlertext(res.status, daten), res.status);
+  return daten;
+}
+
+export const api = {
+  apps: () => anfrage('GET', '/api/apps'),
+  posts: ({ page = 1, q = '', tag = '' } = {}) => anfrage('GET', `/api/posts${baueQuery({ page: page > 1 ? page : '', q, tag })}`),
+  post: (slug) => anfrage('GET', `/api/posts/${encodeURIComponent(slug)}`),
+  meinePosts: () => anfrage('GET', '/api/my/posts'),
+  postAnlegen: (daten) => anfrage('POST', '/api/posts', { json: daten }),
+  postAendern: (id, daten) => anfrage('PUT', `/api/posts/${encodeURIComponent(id)}`, { json: daten }),
+  postLoeschen: (id) => anfrage('DELETE', `/api/posts/${encodeURIComponent(id)}`),
+  me: () => anfrage('GET', '/api/auth/me'),
+  login: (name, password) => anfrage('POST', '/api/auth/login', { json: { name, password } }),
+  logout: () => anfrage('POST', '/api/auth/logout'),
+  upload: (datei) => anfrage('POST', '/api/uploads', { roh: datei, typ: datei.type }),
+};
