@@ -112,7 +112,7 @@ describe('Beitrag schreiben und veröffentlichen', () => {
     await expect(neu.getByRole('link', { name: '#haushalt' })).toBeVisible();
 
     await gast.goto('/blog');
-    await expect(gast.getByRole('heading', { name: TITEL, level: 3 })).toBeVisible();
+    await expect(gast.getByRole('heading', { name: TITEL, level: 2 })).toBeVisible();
     await expect(gast.getByText('1 Beitrag', { exact: true })).toBeVisible();
     await expect(gast.getByText('Ein paar Regeln für den Herbst.')).toBeVisible(); // Auszug
     await gast.getByRole('link', { name: TITEL, exact: true }).click();
