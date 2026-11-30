@@ -1,5 +1,7 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { HttpError, readJson, sendJson, sendNoContent } from './router.js';
 import { transaction } from './db.js';
+import { clientIp } from './limiter.js';
 
 export const PAGE_SIZE = 10;
 const MAX_TAGS = 8;
@@ -40,7 +42,32 @@ export function makeExcerpt(markdown, max = 200) {
   return t.replace(/[\s.,;:!?-]+$/, '') + '…';
 }
 
+export const MAX_AUTHOR = 40;
+
+export function hashToken(token) {
+  return createHash('sha256').update(String(token)).digest('hex');
+}
+
+/** Neuer Bearbeitungstoken: 32 Zufallsbytes, base64url. */
+export function newEditToken() {
+  return randomBytes(32).toString('base64url');
+}
+
+/** Stimmt der Token mit dem gespeicherten Hash überein? Zeitkonstant; ohne Hash nie. */
+export function tokenPasst(token, storedHash) {
+  if (typeof token !== 'string' || !token || !storedHash) return false;
+  const a = Buffer.from(hashToken(token), 'hex');
+  const b = Buffer.from(String(storedHash), 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 function validate(body) {
+  // eslint-disable-next-line no-control-regex
+  const rawName = typeof body.authorName === 'string' ? body.authorName.replace(/[\u0000-\u001f\u007f]+/g, ' ') : '';
+  const authorName = rawName.replace(/\s+/g, ' ').trim();
+  if (authorName.length < 1 || authorName.length > MAX_AUTHOR) {
+    throw new HttpError(400, `Der Name muss 1 bis ${MAX_AUTHOR} Zeichen lang sein.`);
+  }
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   if (title.length < 1 || title.length > 120) {
     throw new HttpError(400, 'Der Titel muss 1 bis 120 Zeichen lang sein.');
@@ -65,14 +92,11 @@ function validate(body) {
     }
     coverImage = body.coverImage;
   }
-  if (typeof body.published !== 'boolean') {
-    throw new HttpError(400, 'Bitte angeben, ob der Beitrag veröffentlicht ist.');
-  }
-  return { title, text, tags, coverImage, published: body.published };
+  return { authorName, title, text, tags, coverImage };
 }
 
-export function registerPosts(router, { db, auth }) {
-  const BASE = 'SELECT p.*, u.name AS author FROM posts p JOIN users u ON u.id = p.author_id';
+export function registerPosts(router, { db, postLimiter }) {
+  const BASE = 'SELECT p.*, p.author_name AS author FROM posts p';
 
   function tagsFor(ids) {
     const map = new Map(ids.map((id) => [id, []]));
@@ -98,7 +122,6 @@ export function registerPosts(router, { db, auth }) {
         author: r.author,
         tags: tags.get(r.id),
         coverImage: r.cover_image,
-        published: r.published === 1,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       };
@@ -130,12 +153,14 @@ export function registerPosts(router, { db, auth }) {
   const getById = (id) => db.prepare(`${BASE} WHERE p.id = ?`).get(id);
   const parseId = (s) => (/^\d+$/.test(s) ? Number(s) : null);
 
-  function loadOwn(ctx) {
-    const user = auth.requireUser(ctx);
+  /** Beitrag laden und prüfen, ob die Anfrage ändern darf: Moderation oder passender X-Edit-Token. */
+  function ladeAenderbar(ctx) {
     const id = parseId(ctx.params.id);
     const row = id === null ? null : getById(id);
     if (!row) throw new HttpError(404, 'Beitrag nicht gefunden.');
-    if (row.author_id !== user.id) throw new HttpError(403, 'Du darfst nur eigene Beiträge ändern.');
+    if (!ctx.admin && !tokenPasst(ctx.req.headers['x-edit-token'], row.edit_token_hash)) {
+      throw new HttpError(403, 'Dafür fehlt Dir die Berechtigung. Nur die Person, die den Beitrag geschrieben hat, oder die Moderation darf ihn ändern.');
+    }
     return row;
   }
 
@@ -164,54 +189,47 @@ export function registerPosts(router, { db, auth }) {
     sendJson(ctx.res, 200, { posts: serialize(rows), total, page, pageSize: PAGE_SIZE });
   });
 
-  router.add('GET', '/api/my/posts', (ctx) => {
-    const user = auth.requireUser(ctx);
-    const rows = db.prepare(`${BASE} WHERE p.author_id = ? ORDER BY p.created_at DESC, p.id DESC`).all(user.id);
-    sendJson(ctx.res, 200, serialize(rows));
-  });
-
   router.add('GET', '/api/posts/:slug', (ctx) => {
-    const row = db.prepare(`${BASE} WHERE p.slug = ?`).get(ctx.params.slug);
-    if (!row || (row.published !== 1 && !(ctx.user && ctx.user.id === row.author_id))) {
-      throw new HttpError(404, 'Beitrag nicht gefunden.');
-    }
+    const row = db.prepare(`${BASE} WHERE p.slug = ? AND p.published = 1`).get(ctx.params.slug);
+    if (!row) throw new HttpError(404, 'Beitrag nicht gefunden.');
     sendJson(ctx.res, 200, serialize([row], true)[0]);
   });
 
   router.add('POST', '/api/posts', async (ctx) => {
-    const user = auth.requireUser(ctx);
+    postLimiter.hit(clientIp(ctx.req));
     const v = validate(await readJson(ctx.req));
+    const editToken = newEditToken();
     const now = new Date().toISOString();
     const id = transaction(db, () => {
       const r = db
         .prepare(
-          `INSERT INTO posts (slug, title, body, excerpt, cover_image, published, author_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO posts (slug, title, body, excerpt, cover_image, published, author_name, edit_token_hash, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
         )
-        .run(uniqueSlug(v.title), v.title, v.text, makeExcerpt(v.text), v.coverImage, v.published ? 1 : 0, user.id, now, now);
+        .run(uniqueSlug(v.title), v.title, v.text, makeExcerpt(v.text), v.coverImage, v.authorName, hashToken(editToken), now, now);
       const pid = Number(r.lastInsertRowid);
       saveTags(pid, v.tags);
       return pid;
     });
-    sendJson(ctx.res, 201, serialize([getById(id)], true)[0]);
+    sendJson(ctx.res, 201, { ...serialize([getById(id)], true)[0], editToken });
   });
 
   router.add('PUT', '/api/posts/:id', async (ctx) => {
-    const row = loadOwn(ctx);
+    const row = ladeAenderbar(ctx);
     const v = validate(await readJson(ctx.req));
     transaction(db, () => {
       // Der Slug bleibt stabil, damit Links nicht brechen; nur bei geändertem Titel wird er neu gebildet.
       const slug = v.title === row.title ? row.slug : uniqueSlug(v.title, row.id);
       db.prepare(
-        `UPDATE posts SET slug = ?, title = ?, body = ?, excerpt = ?, cover_image = ?, published = ?, updated_at = ? WHERE id = ?`,
-      ).run(slug, v.title, v.text, makeExcerpt(v.text), v.coverImage, v.published ? 1 : 0, new Date().toISOString(), row.id);
+        `UPDATE posts SET slug = ?, title = ?, body = ?, excerpt = ?, cover_image = ?, author_name = ?, updated_at = ? WHERE id = ?`,
+      ).run(slug, v.title, v.text, makeExcerpt(v.text), v.coverImage, v.authorName, new Date().toISOString(), row.id);
       saveTags(row.id, v.tags);
     });
     sendJson(ctx.res, 200, serialize([getById(row.id)], true)[0]);
   });
 
   router.add('DELETE', '/api/posts/:id', (ctx) => {
-    const row = loadOwn(ctx);
+    const row = ladeAenderbar(ctx);
     transaction(db, () => {
       db.prepare('DELETE FROM posts WHERE id = ?').run(row.id);
       db.exec('DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM post_tags)');
