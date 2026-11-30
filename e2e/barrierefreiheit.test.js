@@ -2,21 +2,19 @@
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { expect } from './erwartung.js';
-import { anmelden, api, apiAnmelden, beitragAnlegen, erzeugePng, neueSeite, rahmen } from './helpers.js';
+import { api, beitragAnlegen, beitragSchreiben, erzeugePng, neueSeite, rahmen, tokenSetzen } from './helpers.js';
 
 describe('Barrierefreiheit', () => {
   const z = rahmen({ before, after });
   const stand = {};
 
   before(async () => {
-    const cookie = await apiAnmelden(z.stack, z.stack.a);
-    const up = await api(z.stack, 'POST', '/api/uploads', { cookie, roh: erzeugePng(30, 20), typ: 'image/png' });
+    const up = await api(z.stack, 'POST', '/api/uploads', { roh: erzeugePng(30, 20), typ: 'image/png' });
     assert.equal(up.status, 201);
-    stand.post = await beitragAnlegen(z.stack, cookie, {
-      title: 'Mit Bildern', published: true, tags: ['bild'], coverImage: up.daten.url,
+    stand.post = await beitragAnlegen(z.stack, {
+      title: 'Mit Bildern', tags: ['bild'], coverImage: up.daten.url,
       body: `## Zwischentitel\n\nText mit Bild:\n\n![Ein türkises Rechteck](${up.daten.url})\n`,
     });
-    stand.entwurf = await beitragAnlegen(z.stack, cookie, { title: 'Ein Entwurf', body: 'Text.', published: false });
   });
 
   /** Beschreibung des fokussierten Elements samt Fokus-Darstellung. */
@@ -35,7 +33,7 @@ describe('Barrierefreiheit', () => {
 
   test('erster Tab-Stopp ist der Skip-Link, er wird sichtbar und springt zum Inhalt', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    for (const pfad of ['/', '/blog', '/login', `/blog/${stand.post.slug}`]) {
+    for (const pfad of ['/', '/blog', '/editor', `/blog/${stand.post.slug}`]) {
       await page.goto(pfad);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.keyboard.press('Tab');
@@ -54,9 +52,9 @@ describe('Barrierefreiheit', () => {
     await page.context().close();
   });
 
-  test('sichtbarer Fokus bei allen Tab-Stopps (Start, Login, Blog)', async () => {
+  test('sichtbarer Fokus bei allen Tab-Stopps (Start, Beitrag, Blog)', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    for (const pfad of ['/', '/login', '/blog']) {
+    for (const pfad of ['/', `/blog/${stand.post.slug}`, '/blog']) {
       await page.goto(pfad);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const stopps = [];
@@ -79,20 +77,14 @@ describe('Barrierefreiheit', () => {
 
   test('Fokusring auch in Formularfeldern des Editors', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    await anmelden(page, z.stack.a);
     await page.goto('/editor');
-    for (const feld of ['Titel', 'Text (Markdown)', 'Tags']) {
+    for (const feld of ['Dein Name', 'Titel', 'Text (Markdown)', 'Tags']) {
       await page.getByLabel(feld).focus();
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
       const f = await fokus(page);
       assert.ok(f.outline || f.schatten, `Kein Fokusring bei ${feld} (${f.el})`);
     }
-    await page.getByLabel(/Veröffentlicht/).focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    const f = await fokus(page);
-    assert.ok(f.outline || f.schatten, `Kein Fokusring bei der Checkbox (${f.el})`);
     await page.context().close();
   });
 
@@ -105,7 +97,7 @@ describe('Barrierefreiheit', () => {
       ['Blog', '/blog', () => page.getByRole('heading', { name: 'Mit Bildern' }).waitFor()],
       ['Blog leer gesucht', '/blog?q=gibtesnicht', () => page.getByRole('heading', { name: 'Nichts gefunden' }).waitFor()],
       ['Beitrag', `/blog/${stand.post.slug}`, () => page.getByRole('heading', { name: 'Zwischentitel' }).waitFor()],
-      ['Login', '/login', () => page.getByLabel('Passwort').waitFor()],
+      ['Editor', '/editor', () => page.getByLabel('Dein Name').waitFor()],
       ['404', '/gibt-es-nicht', () => page.getByRole('heading', { name: 'Hier ist nichts' }).waitFor()],
     ];
   }
@@ -121,13 +113,12 @@ describe('Barrierefreiheit', () => {
     await page.context().close();
   });
 
-  test('genau eine h1 pro Seite (angemeldet)', async () => {
+  test('genau eine h1 pro Seite (mit Bearbeitungsrecht)', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    await anmelden(page, z.stack.a);
+    const t = await beitragSchreiben(page, { titel: 'Mit Rechten', text: 'Text.' });
     for (const [name, pfad, bereit] of [
-      ['Meine Beiträge', '/meine-beitraege', () => page.getByRole('link', { name: 'Ein Entwurf', exact: true }).waitFor()],
+      ['Beitrag mit Buttons', `/blog/${t.slug}`, () => page.getByRole('button', { name: 'Löschen' }).waitFor()],
       ['Editor neu (leer)', '/editor', () => page.getByLabel('Titel').waitFor()],
-      ['Entwurf ansehen', `/blog/${stand.entwurf.slug}`, () => page.getByText('Entwurf, nur für Dich sichtbar').waitFor()],
     ]) {
       await page.goto(pfad);
       await bereit();
@@ -140,7 +131,6 @@ describe('Barrierefreiheit', () => {
   // Bekannter Fehler (siehe Bericht): Die Vorschau im Editor rendert den Titel als weitere h1.
   test('Editor mit Titel hat weiterhin nur eine h1', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    await anmelden(page, z.stack.a);
     await page.goto('/editor');
     await page.getByLabel('Titel').fill('Ein Titel');
     await expect(page.getByRole('region', { name: 'Vorschau' }).getByText('Ein Titel')).toBeVisible();
@@ -148,8 +138,8 @@ describe('Barrierefreiheit', () => {
     assert.equal(h.filter((e) => e === 1).length, 1, `Neu mit Titel: Ebenen ${h}`);
     await page.context().close(); // ungespeicherte Änderungen: keine Warnung beim Schließen
     const page2 = await neueSeite(z.browser, z.stack);
-    await anmelden(page2, z.stack.a);
-    await page2.goto(`/editor/${stand.post.id}`);
+    await tokenSetzen(page2, stand.post.id, stand.post.editToken);
+    await page2.goto(`/editor/${stand.post.slug}`);
     await expect.poll(async () => (await page2.getByLabel('Titel').inputValue()) !== '', 'Formular geladen');
     const h2 = await ebenen(page2);
     assert.equal(h2.filter((e) => e === 1).length, 1, `Bearbeiten: Ebenen ${h2}`);
@@ -177,9 +167,9 @@ describe('Barrierefreiheit', () => {
     const alle = [...gast];
     for (let durchgang = 0; durchgang < 2; durchgang++) {
       if (durchgang === 1) {
-        await anmelden(page, z.stack.a);
+        await tokenSetzen(page, stand.post.id, stand.post.editToken);
         alle.length = 0;
-        alle.push(['Editor mit Bild', `/editor/${stand.post.id}`, async () => { await page.getByRole('img', { name: 'Vorschau des Cover-Bilds' }).waitFor(); }]);
+        alle.push(['Editor mit Bild', `/editor/${stand.post.slug}`, async () => { await page.getByRole('img', { name: 'Vorschau des Cover-Bilds' }).waitFor(); }]);
       }
       for (const [name, pfad, bereit] of alle) {
       await page.goto(pfad);
@@ -197,9 +187,7 @@ describe('Barrierefreiheit', () => {
 
   test('Formularfelder haben Labels, Knöpfe und Links haben Namen, Seite hat lang und main', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    await anmelden(page, z.stack.a);
     for (const [name, pfad, bereit] of [
-      ['Login', '/login', () => page.getByRole('heading', { name: 'Du bist angemeldet' }).waitFor()],
       ['Blog', '/blog', () => page.getByLabel('Suche im Blog').waitFor()],
       ['Editor', '/editor', () => page.getByLabel('Titel').waitFor()],
       ['Start', '/', () => page.getByRole('region', { name: 'Unsere Apps' }).waitFor()],
@@ -233,10 +221,14 @@ describe('Barrierefreiheit', () => {
     }
     // und die Felder sind über ihre sichtbaren Labels auffindbar
     await page.goto('/editor');
-    for (const label of ['Titel', 'Text (Markdown)', 'Tags', 'Cover-Bild', 'Bild einfügen']) await expect(page.getByLabel(label)).toHaveCount(1);
-    await page.getByRole('button', { name: /Abmelden/ }).click();
-    await page.goto('/login');
-    for (const label of ['Name', 'Passwort']) await expect(page.getByLabel(label)).toBeVisible();
+    for (const label of ['Dein Name', 'Titel', 'Text (Markdown)', 'Tags', 'Cover-Bild', 'Bild einfügen']) await expect(page.getByLabel(label)).toHaveCount(1);
+    // Moderationsformular im Footer hat ein Label und ist per Tastatur bedienbar
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Moderation', exact: true }).click();
+    await expect(page.getByLabel('Moderationspasswort')).toBeVisible();
+    await page.getByLabel('Moderationspasswort').fill('x');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert')).toContainText('falsch');
     await page.context().close();
   });
 });

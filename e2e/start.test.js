@@ -22,6 +22,7 @@ describe('Startseite', () => {
     // Leerzustand: noch keine Beiträge
     await expect(page.getByRole('heading', { name: 'Noch nichts da' })).toBeVisible();
     await expect(page.getByText('Der Blog ist noch leer.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Neu im Blog' }).getByRole('link', { name: 'Beitrag schreiben' })).toBeVisible();
 
     // Apps-Raster aus apps.json
     const apps = JSON.parse(readFileSync(join(ROOT, 'apps.json'), 'utf8'));

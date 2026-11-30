@@ -14,7 +14,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SCREENSHOTS = join(ROOT, 'e2e', 'screenshots');
 export const DESKTOP = { width: 1280, height: 900 };
 export const HANDY = { width: 390, height: 844 };
-export const PASSWORT = 'e2e-passwort-12345';
+export const ADMIN_PASSWORT = 'e2e-moderation-12345';
 // Kurze Erwartungszeit: Auto-Waiting soll scheitern, statt 30 s zu hängen.
 export const TIMEOUT = 10_000;
 
@@ -24,34 +24,34 @@ export async function baueWeb({ force = false } = {}) {
   await run(process.execPath, [join(ROOT, 'scripts', 'build.mjs')], { cwd: ROOT });
 }
 
-/** Startet Backend mit temporärem DATA_DIR auf freiem Port und legt zwei Nutzer an. */
-export async function startStack({ userNames = ['alex', 'robin'] } = {}) {
+/**
+ * Startet das Backend mit temporärem DATA_DIR auf freiem Port. Moderation ist an (ADMIN_PASSWORT),
+ * die Limits sind hoch; einzelne Tests überschreiben sie per `app` (createApp-Optionen).
+ */
+export async function startStack({ app = {} } = {}) {
   await baueWeb();
   const dataDir = mkdtempSync(join(tmpdir(), 'wg-e2e-'));
   mkdirSync(dataDir, { recursive: true });
-  const users = [];
-  for (const name of userNames) {
-    await run(process.execPath, [join(ROOT, 'scripts', 'add-user.mjs'), name], {
-      cwd: ROOT,
-      env: { ...process.env, DATA_DIR: dataDir, WG_PASSWORD: PASSWORT },
-    });
-    users.push({ name, password: PASSWORT });
-  }
-  const server = createApp({ dataDir });
+  const server = createApp({
+    dataDir,
+    adminPassword: ADMIN_PASSWORT,
+    postsMaxPerHour: 1000,
+    uploadsMaxPerHour: 1000,
+    ...app,
+  });
   await new Promise((ok, fail) => {
     server.once('error', fail);
     server.listen(0, '127.0.0.1', ok); // Port 0: das Betriebssystem vergibt einen freien Port
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const stack = {
-    baseUrl, dataDir, users, a: users[0], b: users[1],
+  return {
+    baseUrl, dataDir, server,
     async stop() {
       server.closeAllConnections?.();
       await new Promise((ok) => server.close(ok));
       rmSync(dataDir, { recursive: true, force: true });
     },
   };
-  return stack;
 }
 
 export function chromePfad() {
@@ -81,13 +81,35 @@ export async function neueSeite(browser, stack, { viewport = DESKTOP } = {}) {
   return page;
 }
 
-/** Meldet über das Formular an und wartet, bis die Navigation „Abmelden“ zeigt. */
-export async function anmelden(page, user) {
-  await page.goto('/login');
-  await page.getByLabel('Name').fill(user.name);
-  await page.getByLabel('Passwort').fill(user.password);
+/**
+ * Schreibt einen Beitrag über den Editor und wartet auf die Beitragsseite.
+ * Liefert { slug, id, token }; der Token kommt aus dem localStorage des Browsers.
+ */
+export async function beitragSchreiben(page, { name = 'Alex', titel, text = 'Ein kurzer Text.', tags = '' }) {
+  await page.goto('/editor');
+  await page.getByLabel('Dein Name').fill(name);
+  await page.getByLabel('Titel').fill(titel);
+  await page.getByLabel('Text (Markdown)').fill(text);
+  if (tags) await page.getByLabel('Tags').fill(tags);
+  await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+  await page.getByRole('heading', { name: titel, level: 1 }).waitFor();
+  const slug = new URL(page.url()).pathname.replace('/blog/', '');
+  const speicher = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
+  const eintrag = Object.entries(speicher).find(([k]) => k.startsWith('wg-edit-token:'));
+  return { slug, id: eintrag ? Number(eintrag[0].split(':')[1]) : null, token: eintrag ? eintrag[1] : null };
+}
+
+/** Legt einen Bearbeitungstoken im localStorage ab, als hätte dieser Browser den Beitrag geschrieben. */
+export async function tokenSetzen(page, id, token) {
+  await page.goto('/');
+  await page.evaluate(([k, t]) => localStorage.setItem(k, t), [`wg-edit-token:${id}`, token]);
+}
+
+/** Moderation über den Footer anmelden. */
+export async function moderationAnmelden(page, passwort = ADMIN_PASSWORT) {
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Moderation', exact: true }).click();
+  await page.getByLabel('Moderationspasswort').fill(passwort);
   await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page.getByRole('heading', { name: 'Meine Beiträge', level: 1 }).waitFor();
 }
 
 /** Öffnet im schmalen Viewport das Menü, falls es zu ist; im breiten Viewport ein No-op. */
@@ -98,29 +120,31 @@ export async function menueOeffnen(page) {
 
 // ---------- API-Zugriff mit fetch (Node), z. B. zum Seeden und für Gegenproben ----------
 
-export async function apiAnmelden(stack, user) {
-  const res = await fetch(`${stack.baseUrl}/api/auth/login`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: user.name, password: user.password }),
-  });
-  if (!res.ok) throw new Error(`Login fehlgeschlagen: ${res.status}`);
-  return res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
-}
-
-export async function api(stack, methode, pfad, { cookie, json, roh, typ } = {}) {
+export async function api(stack, methode, pfad, { cookie, token, json, roh, typ } = {}) {
   const headers = {};
   let body;
   if (cookie) headers.Cookie = cookie;
+  if (token !== undefined) headers['X-Edit-Token'] = token;
   if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
   else if (roh !== undefined) { headers['Content-Type'] = typ; body = roh; }
   const res = await fetch(`${stack.baseUrl}${pfad}`, { method: methode, headers, body });
   let daten = null;
   try { daten = await res.json(); } catch { /* 204 oder kein JSON */ }
-  return { status: res.status, daten };
+  return { status: res.status, daten, headers: res.headers };
 }
 
-export async function beitragAnlegen(stack, cookie, { title, body = 'Text.', tags = [], published = true, coverImage = null }) {
-  const r = await api(stack, 'POST', '/api/posts', { cookie, json: { title, body, tags, published, coverImage } });
+/** Moderations-Cookie über die API holen. */
+export async function apiModeration(stack, passwort = ADMIN_PASSWORT) {
+  const res = await fetch(`${stack.baseUrl}/api/auth/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: passwort }),
+  });
+  if (!res.ok) throw new Error(`Moderations-Login fehlgeschlagen: ${res.status}`);
+  return res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+}
+
+/** Beitrag über die API anlegen; die Antwort enthält den editToken. */
+export async function beitragAnlegen(stack, { authorName = 'Alex', title, body = 'Text.', tags = [], coverImage = null }) {
+  const r = await api(stack, 'POST', '/api/posts', { json: { authorName, title, body, tags, coverImage } });
   if (r.status !== 201) throw new Error(`Beitrag anlegen: ${r.status} ${JSON.stringify(r.daten)}`);
   return r.daten;
 }
@@ -154,9 +178,9 @@ export function erzeugePng(w = 8, h = 8, [r, g, b] = [95, 169, 166]) {
 }
 
 /** Zeigt den gängigen Rahmen eines Testfiles: Stack und Browser vorher/nachher. */
-export function rahmen({ before, after }) {
+export function rahmen({ before, after, app }) {
   const z = { stack: null, browser: null };
-  before(async () => { z.stack = await startStack(); z.browser = await startBrowser(); });
+  before(async () => { z.stack = await startStack({ app }); z.browser = await startBrowser(); });
   after(async () => { await z.browser?.close(); await z.stack?.stop(); });
   return z;
 }

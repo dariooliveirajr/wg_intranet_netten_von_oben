@@ -1,8 +1,8 @@
-// Szenario 3: Beitrag schreiben, Entwurf, Bilder, Tags, Veröffentlichen, Darstellung.
+// Szenario 3: Beitrag schreiben, Bilder, Tags, sofort veröffentlicht, Darstellung.
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { expect } from './erwartung.js';
-import { anmelden, erzeugePng, neueSeite, rahmen } from './helpers.js';
+import { erzeugePng, neueSeite, rahmen } from './helpers.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 function heuteDeutsch() {
@@ -23,16 +23,17 @@ const TEXT = [
   'Mehr dazu im [WG-Wiki](https://example.org/wiki).',
 ].join('\n');
 
-describe('Beitrag schreiben und veröffentlichen', () => {
+describe('Beitrag schreiben und sofort veröffentlichen', () => {
   const z = rahmen({ before, after });
   const stand = {};
 
-  test('Entwurf mit Bild, Cover und Tags speichern', async () => {
+  test('Beitrag mit Bild, Cover und Tags wird sofort veröffentlicht', async () => {
     const page = await neueSeite(z.browser, z.stack);
-    await anmelden(page, z.stack.a);
-    await page.getByRole('link', { name: 'Neuer Beitrag' }).click();
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Beitrag schreiben' }).click();
     await expect(page.getByRole('heading', { name: 'Neuer Beitrag', level: 1 })).toBeVisible();
 
+    await page.getByLabel('Dein Name').fill('Alex');
     await page.getByLabel('Titel').fill(TITEL);
     await page.getByLabel('Text (Markdown)').fill(TEXT);
     await page.getByLabel('Tags').fill('Haushalt, Putzen');
@@ -52,53 +53,11 @@ describe('Beitrag schreiben und veröffentlichen', () => {
     await expect(vorschau.getByRole('heading', { name: 'Wer wann dran ist', level: 3 })).toBeVisible();
     await expect(page.getByText('Erkannt: #haushalt #putzen')).toBeVisible();
 
-    assert.equal(await page.getByLabel(/Veröffentlicht/).isChecked(), false);
-    await page.getByRole('button', { name: 'Entwurf speichern' }).click();
-
-    await expect(page).toHaveURL('/meine-beitraege');
-    const eintrag = page.getByRole('listitem').filter({ hasText: TITEL });
-    await expect(eintrag).toContainText('Entwurf');
-    const href = await eintrag.getByRole('link', { name: TITEL, exact: true }).getAttribute('href');
-    stand.slug = href.replace('/blog/', '');
-    stand.bearbeiten = await eintrag.getByRole('link', { name: /Bearbeiten/ }).getAttribute('href');
-    assert.equal(stand.slug, 'putzplan-fuers-treppenhaus');
-    assert.deepEqual(page.probleme, []);
-    await page.context().close();
-  });
-
-  test('Entwurf ist öffentlich nicht sichtbar, für ausgeloggte Besucher 404', async () => {
-    const gast = await neueSeite(z.browser, z.stack);
-    await gast.goto(`/blog/${stand.slug}`);
-    await expect(gast.getByRole('heading', { name: 'Hier ist nichts', level: 1 })).toBeVisible();
-    await expect(gast.getByText('Diesen Beitrag gibt es nicht')).toBeVisible();
-    await expect(gast.getByText(TITEL)).toBeHidden();
-
-    await gast.goto('/blog');
-    await expect(gast.getByRole('heading', { name: 'Noch keine Beiträge' })).toBeVisible();
-    await gast.goto('/');
-    await expect(gast.getByRole('heading', { name: 'Noch nichts da' })).toBeVisible();
-
-    const res = await fetch(`${z.stack.baseUrl}/api/posts/${stand.slug}`);
-    assert.equal(res.status, 404);
-    const liste = await (await fetch(`${z.stack.baseUrl}/api/posts`)).json();
-    assert.equal(liste.total, 0);
-    await gast.context().close();
-  });
-
-  test('Autor:in sieht den Entwurf mit Hinweis, kann ihn veröffentlichen', async () => {
-    const page = await neueSeite(z.browser, z.stack);
-    await anmelden(page, z.stack.a);
-    await page.goto(`/blog/${stand.slug}`);
-    await expect(page.getByText('Entwurf, nur für Dich sichtbar')).toBeVisible();
-
-    await page.goto(stand.bearbeiten);
-    await expect(page.getByLabel('Titel')).toBeVisible();
-    await expect.poll(async () => (await page.getByLabel('Titel').inputValue()) === TITEL, 'Formular vorbelegt');
-    assert.equal(await page.getByLabel('Tags').inputValue(), 'haushalt, putzen');
-    await page.getByLabel(/Veröffentlicht/).check();
-    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+    stand.slug = 'putzplan-fuers-treppenhaus';
     await expect(page).toHaveURL(`/blog/${stand.slug}`);
     await expect(page.getByRole('heading', { name: TITEL, level: 1 })).toBeVisible();
+    assert.deepEqual(page.probleme, []);
     assert.deepEqual(page.dialoge, []);
     await page.context().close();
   });
@@ -108,7 +67,7 @@ describe('Beitrag schreiben und veröffentlichen', () => {
     await gast.goto('/');
     const neu = gast.getByRole('region', { name: 'Neu im Blog' });
     await expect(neu.getByRole('heading', { name: TITEL, level: 3 })).toBeVisible();
-    await expect(neu).toContainText('von alex');
+    await expect(neu).toContainText('von Alex');
     await expect(neu.getByRole('link', { name: '#haushalt' })).toBeVisible();
 
     await gast.goto('/blog');
@@ -142,7 +101,7 @@ describe('Beitrag schreiben und veröffentlichen', () => {
     await expect(cover).toBeVisible();
     await expect.poll(() => cover.evaluate((i) => i.complete && i.naturalWidth === 80), 'Cover geladen');
 
-    await expect(gast.getByText('Von alex')).toBeVisible();
+    await expect(gast.getByText('Von Alex')).toBeVisible();
     const zeit = gast.locator('header time').first();
     assert.equal((await zeit.textContent()).trim(), heuteDeutsch());
     assert.match(await zeit.getAttribute('datetime'), /^\d{4}-\d{2}-\d{2}$/);
