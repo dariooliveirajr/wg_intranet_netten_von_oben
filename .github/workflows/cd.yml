@@ -1,0 +1,104 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/dariooliveirajr/wg-intranet
+
+jobs:
+  build-and-push:
+    name: Image bauen und pushen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/dariooliveirajr/wg-intranet
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - id: vars
+        name: Tag für das Deployment festlegen (Commit-SHA, unveränderlich)
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deployment auf dem WG-Server
+    needs: build-and-push
+    runs-on: [self-hosted, wg-server]
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ needs.build-and-push.outputs.tag }}
+      # Repository-Variable (Settings > Variables): compose (Standard) oder k8s
+      DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET || 'compose' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deployment mit Docker Compose
+        if: env.DEPLOY_TARGET == 'compose'
+        env:
+          WG_IMAGE: ${{ env.IMAGE }}:${{ env.TAG }}
+        run: |
+          docker compose -f deploy/docker-compose.yml pull
+          docker compose -f deploy/docker-compose.yml up -d
+
+      - name: Deployment mit Kubernetes
+        if: env.DEPLOY_TARGET == 'k8s'
+        run: |
+          kubectl apply -k deploy/k8s
+          kubectl -n wg-intranet set image deployment/wg-intranet wg-intranet="${IMAGE}:${TAG}"
+          kubectl -n wg-intranet rollout status deployment/wg-intranet --timeout=120s
+
+      - name: Smoke-Test
+        run: |
+          url=http://localhost:8080/api/health
+          if [ "$DEPLOY_TARGET" = "k8s" ]; then
+            # Im Cluster ist der Port nicht auf dem Host offen: kurz weiterleiten.
+            kubectl -n wg-intranet port-forward svc/wg-intranet 8080:80 >/dev/null 2>&1 &
+            pf=$!; trap 'kill $pf 2>/dev/null || true' EXIT
+          fi
+          for i in $(seq 1 15); do
+            if curl -fsS "$url" | grep -q '"ok":true'; then echo "Gesund nach Versuch $i"; exit 0; fi
+            echo "Versuch $i fehlgeschlagen, warte 4 s ..."; sleep 4
+          done
+          echo "Smoke-Test fehlgeschlagen" >&2
+          [ "$DEPLOY_TARGET" = "compose" ] && docker compose -f deploy/docker-compose.yml logs --tail 50 || true
+          exit 1
