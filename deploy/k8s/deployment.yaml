@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wg-intranet
+  namespace: wg-intranet
+  labels:
+    app: wg-intranet
+spec:
+  # Genau eine Replik und Recreate: SQLite verträgt keine parallelen Schreiber.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wg-intranet
+  template:
+    metadata:
+      labels:
+        app: wg-intranet
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wg-intranet
+          image: ghcr.io/dariooliveirajr/wg-intranet:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DATA_DIR
+              value: /data
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: daten
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: apps
+              mountPath: /app/apps.json
+              subPath: apps.json
+              readOnly: true
+      volumes:
+        - name: daten
+          persistentVolumeClaim:
+            claimName: wg-daten
+        - name: tmp
+          emptyDir: {}
+        - name: apps
+          configMap:
+            name: wg-apps

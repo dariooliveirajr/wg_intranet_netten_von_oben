@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+data
+web/dist
+test-results
+e2e
+docs
+deploy
+*.log
+.env
