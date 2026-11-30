@@ -4,3 +4,4 @@ web/dist/
 test-results/
 *.log
 .env
+e2e/screenshots/
