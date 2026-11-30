@@ -135,7 +135,13 @@ export function registerPosts(router, { db, postLimiter }) {
     let slug = base;
     for (let n = 2; ; n++) {
       const hit = db.prepare('SELECT id FROM posts WHERE slug = ?').get(slug);
-      if (!hit || hit.id === exceptId) return slug;
+      if (hit) {
+        if (hit.id === exceptId) return slug;
+      } else {
+        // Alte Slugs fremder Beiträge bleiben reserviert, sonst würden ihre Links auf den falschen Beitrag zeigen.
+        const alt = db.prepare('SELECT post_id FROM slug_redirects WHERE old_slug = ?').get(slug);
+        if (!alt || alt.post_id === exceptId) return slug;
+      }
       slug = `${base}-${n}`;
     }
   }
@@ -191,7 +197,13 @@ export function registerPosts(router, { db, postLimiter }) {
 
   router.add('GET', '/api/posts/:slug', (ctx) => {
     const row = db.prepare(`${BASE} WHERE p.slug = ? AND p.published = 1`).get(ctx.params.slug);
-    if (!row) throw new HttpError(404, 'Beitrag nicht gefunden.');
+    if (!row) {
+      const alt = db
+        .prepare('SELECT p.slug FROM slug_redirects r JOIN posts p ON p.id = r.post_id WHERE r.old_slug = ? AND p.published = 1')
+        .get(ctx.params.slug);
+      if (alt) return sendJson(ctx.res, 200, { redirectTo: alt.slug });
+      throw new HttpError(404, 'Beitrag nicht gefunden.');
+    }
     sendJson(ctx.res, 200, serialize([row], true)[0]);
   });
 
@@ -220,6 +232,11 @@ export function registerPosts(router, { db, postLimiter }) {
     transaction(db, () => {
       // Der Slug bleibt stabil, damit Links nicht brechen; nur bei geändertem Titel wird er neu gebildet.
       const slug = v.title === row.title ? row.slug : uniqueSlug(v.title, row.id);
+      if (slug !== row.slug) {
+        // Alten Link merken (ADR 0009); der neue Slug ist kein Alt-Slug mehr.
+        db.prepare('INSERT OR REPLACE INTO slug_redirects (old_slug, post_id) VALUES (?, ?)').run(row.slug, row.id);
+        db.prepare('DELETE FROM slug_redirects WHERE old_slug = ?').run(slug);
+      }
       db.prepare(
         `UPDATE posts SET slug = ?, title = ?, body = ?, excerpt = ?, cover_image = ?, author_name = ?, updated_at = ? WHERE id = ?`,
       ).run(slug, v.title, v.text, makeExcerpt(v.text), v.coverImage, v.authorName, new Date().toISOString(), row.id);
