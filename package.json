@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch & node --watch server/index.js",
     "start": "node server/index.js",
-    "test": "node --test --experimental-sqlite server/ web/",
+    "test": "node --test --experimental-sqlite \"server/**/*.test.js\" \"web/**/*.test.js\"",
     "test:e2e": "node --test e2e/",
     "user:add": "node scripts/add-user.mjs"
   },
