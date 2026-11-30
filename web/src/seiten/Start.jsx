@@ -106,7 +106,7 @@ export function NeuesteBeitraege({ daten, fehler, laedt, erneut }) {
       <h2 id="h-neu" className="graffiti">Neu im Blog</h2>
       {laedt ? <Laden text="Beiträge werden geladen …" />
         : fehler ? <FehlerBox fehler={fehler} erneut={erneut} />
-        : !daten?.posts?.length ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Melde Dich an und schreib den ersten Beitrag!</p><Link className="btn" to="/login">Anmelden</Link></Leer>
+        : !daten?.posts?.length ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.</p><Link className="btn" to="/editor">Beitrag schreiben</Link></Leer>
         : (
           <>
             <div className="raster">{daten.posts.slice(0, 3).map((p) => <PostKarte key={p.id} post={p} />)}</div>

@@ -1,4 +1,4 @@
-/* Seitenspezifische Ergänzungen (Start, Blog, Beitrag, Editor, Login). Nutzt Tokens und Komponenten. */
+/* Seitenspezifische Ergänzungen (Start, Blog, Beitrag, Editor). Nutzt Tokens und Komponenten. */
 
 .liste-schlicht { list-style: none; padding: 0; }
 .zeile { display: flex; flex-wrap: wrap; gap: var(--abstand-4) var(--abstand-5); align-items: center; }
@@ -90,14 +90,9 @@ main { min-height: 60vh; }
 .artikel { max-width: none; }
 .artikel img { max-width: calc(100% - 6px); }
 
-/* Login, 404 */
-.login-karte .formular-feld { margin-bottom: var(--abstand-4); }
+/* 404 */
 .fehler-nr { font-family: var(--font-graffiti); font-size: 5rem; line-height: 1; color: var(--rot); }
 
-/* Meine Beiträge */
-.meine-liste { display: grid; gap: var(--abstand-6); }
-.meine-liste__eintrag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-4); margin-top: 0; }
-.meine-liste__eintrag > * + * { margin-top: 0; }
 
 /* Editor */
 .editor { margin-top: var(--abstand-5); }
@@ -140,3 +135,20 @@ main { min-height: 60vh; }
 .editor__zusatz { align-items: start; }
 .editor__vorschau-titel { color: var(--text); }
 .editor__vorschau .artikel { margin-inline: var(--aussenrand-dick); }
+
+/* Beitrag schreiben (Navigation) und Moderation (Footer) */
+.nav__schreiben { font-size: 0.95rem; padding: 0.35rem 0.9rem; }
+.footer__moderation { margin-top: var(--abstand-3); }
+.footer__knopf { background: none; border: 0; padding: 0.25rem 0; color: var(--tuerkis-hell); font: inherit; text-decoration: underline; cursor: pointer; }
+.footer__knopf:hover { color: var(--creme); }
+.footer__formular { margin-top: var(--abstand-3); max-width: 26rem; }
+.footer__formular label { display: block; font-weight: 700; margin-bottom: var(--abstand-1); }
+.footer__zeile { display: flex; gap: var(--abstand-3); flex-wrap: wrap; align-items: center; }
+.footer__zeile input { flex: 1 1 12rem; min-width: 0; }
+.hinweis-box { margin-bottom: var(--abstand-5); }
+.hinweis-box p + p { margin-top: var(--abstand-2); }
+.bearbeitungslink { margin-top: var(--abstand-5); }
+.bearbeitungslink code { display: block; overflow-wrap: anywhere; user-select: all; padding: var(--abstand-2); background: var(--creme); color: var(--schwarz); border: 2px solid var(--schwarz); margin-top: var(--abstand-2); }
+@media (max-width: 760px) {
+  .nav__schreiben { margin: var(--abstand-2) 0.5rem var(--abstand-2); }
+}

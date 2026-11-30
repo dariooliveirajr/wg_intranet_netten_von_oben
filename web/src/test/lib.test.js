@@ -12,9 +12,11 @@ test('Router: Pfadabgleich', () => {
   assert.deepEqual(matchRoute('/blog/mein-erster-beitrag').params, { slug: 'mein-erster-beitrag' });
   assert.equal(matchRoute('/blog/mein-erster-beitrag').name, 'beitrag');
   assert.equal(matchRoute('/editor').name, 'editor-neu');
-  assert.deepEqual(matchRoute('/editor/7').params, { id: '7' });
-  assert.equal(matchRoute('/login').name, 'login');
-  assert.equal(matchRoute('/meine-beitraege').name, 'meine');
+  assert.deepEqual(matchRoute('/editor/7').params, { slug: '7' });
+  assert.equal(matchRoute('/login').name, '404');
+  assert.equal(matchRoute('/meine-beitraege').name, '404');
+  assert.equal(matchRoute('/beitrag/mein-slug').params.slug, 'mein-slug');
+  assert.equal(matchRoute('/editor/mein-slug').params.slug, 'mein-slug');
 });
 
 test('Router: 404, Query, kaputte Kodierung', () => {

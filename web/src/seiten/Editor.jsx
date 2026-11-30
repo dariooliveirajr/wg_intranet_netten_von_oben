@@ -1,20 +1,31 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { useAuth } from '../auth.jsx';
+import { useModeration } from '../auth.jsx';
 import { useLaden, useTitel } from '../hooks.js';
 import { Link, setzeBlocker, useNavigate, useRoute, useUnsavedWarnung } from '../router.jsx';
 import { FehlerBox, Laden, Leer, Meldung } from '../components.jsx';
 import { Markdown } from '../markdown.jsx';
 import { einfuegen, linkEinfuegen, pruefeBild, umschliessen, zeilenPraefix } from '../lib/editor.js';
 import { MAX_TAGS, tagsAlsText, tagsAusText } from '../lib/format.js';
+import { bearbeitenLink, holeName, holeToken, merkeName, merkeToken } from '../lib/token.js';
 
-const LEER = { title: '', body: '', tagsText: '', coverImage: '', published: false };
+const LEER = { authorName: '', title: '', body: '', tagsText: '', coverImage: '' };
 
 function alsFormular(post) {
-  return post ? { title: post.title, body: post.body, tagsText: tagsAlsText(post.tags), coverImage: post.coverImage || '', published: !!post.published } : LEER;
+  return post ? { authorName: post.author || '', title: post.title, body: post.body, tagsText: tagsAlsText(post.tags), coverImage: post.coverImage || '' } : LEER;
 }
 
-export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, postId }) {
+/** Was vor dem Veröffentlichen gesagt werden muss: sofort sichtbar, was nicht erlaubt ist. */
+export function Schreibhinweis() {
+  return (
+    <div className="meldung meldung--info hinweis-box">
+      <p><strong>Bevor Du losschreibst:</strong> Dein Beitrag ist sofort für alle im WLAN sichtbar, auch für Gäste. Ein Konto brauchst Du dafür nicht.</p>
+      <p>Bei uns darf fast alles stehen, nur zwei Dinge nicht: Hass gegen Menschen und Nazipropaganda. Solche Beiträge löscht die Moderation ohne lange Diskussion.</p>
+    </div>
+  );
+}
+
+export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, postId, token = '', abbrechenZiel = '/blog' }) {
   const [f, setF] = useState(start);
   const [original, setOriginal] = useState(start);
   const [fehler, setFehler] = useState('');
@@ -52,16 +63,17 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
     setLaedtHoch(false);
   };
 
-  const speichern = async (e, veroeffentlichen) => {
+  const speichern = async (e) => {
     e?.preventDefault();
-    const published = veroeffentlichen ?? f.published;
+    if (!f.authorName.trim()) { setFehler('Bitte sag uns, wie Du heißt. Ein Spitzname reicht.'); document.getElementById('ed-name')?.focus(); return; }
     if (!f.title.trim()) { setFehler('Bitte gib einen Titel ein.'); document.getElementById('ed-titel')?.focus(); return; }
     if (!f.body.trim()) { setFehler('Der Text ist noch leer.'); feld.current?.focus(); return; }
     setSendet(true); setFehler(''); setHinweis('');
     try {
-      const daten = { title: f.title.trim(), body: f.body, tags, coverImage: f.coverImage || null, published };
-      const post = istNeu ? await api.postAnlegen(daten) : await api.postAendern(postId, daten);
-      setOriginal({ ...f, published });
+      const daten = { authorName: f.authorName.trim(), title: f.title.trim(), body: f.body, tags, coverImage: f.coverImage || null };
+      const post = istNeu ? await api.postAnlegen(daten) : await api.postAendern(postId, daten, token);
+      merkeName(daten.authorName);
+      setOriginal(f);
       setzeBlocker(null);
       beiSpeichern?.(post);
     } catch (err) { setFehler(err.message); }
@@ -78,6 +90,12 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
         {fehler && <Meldung art="fehler">{fehler}</Meldung>}
         {!fehler && hinweis && <Meldung>{hinweis}</Meldung>}
         {!fehler && !hinweis && dirty && <p className="editor__dirty">Ungespeicherte Änderungen</p>}
+      </div>
+
+      <div className="formular-feld">
+        <label htmlFor="ed-name">Dein Name</label>
+        <input id="ed-name" value={f.authorName} maxLength={40} autoComplete="nickname" onChange={(e) => setze('authorName', e.target.value)} required aria-describedby="ed-name-hilfe" />
+        <p id="ed-name-hilfe" className="formular-feld__hilfe">So steht es unter dem Beitrag. Ein Spitzname reicht.</p>
       </div>
 
       <div className="formular-feld">
@@ -138,14 +156,9 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
         </div>
       </div>
 
-      <div className="schalter">
-        <input id="ed-veroeffentlicht" type="checkbox" checked={f.published} onChange={(e) => setze('published', e.target.checked)} />
-        <label htmlFor="ed-veroeffentlicht">Veröffentlicht <span className="schalter__hilfe">{f.published ? '(alle im WLAN können es lesen)' : '(Entwurf, nur Du siehst ihn)'}</span></label>
-      </div>
-
       <div className="zeile editor__aktionen">
-        <button className="btn" type="submit" disabled={sendet || laedtHoch}>{sendet ? 'Speichert …' : f.published ? 'Speichern' : 'Entwurf speichern'}</button>
-        <Link className="btn btn--sekundaer" to="/meine-beitraege">Abbrechen</Link>
+        <button className="btn" type="submit" disabled={sendet || laedtHoch}>{sendet ? 'Speichert …' : istNeu ? 'Veröffentlichen' : 'Speichern'}</button>
+        <Link className="btn btn--sekundaer" to={abbrechenZiel}>Abbrechen</Link>
       </div>
     </form>
   );
@@ -154,36 +167,57 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
 export default function Editor() {
   const { params } = useRoute();
   const navigate = useNavigate();
-  const { nutzer } = useAuth();
-  const id = params.id;
-  const istNeu = id === undefined;
+  const { admin, laedt: moderationLaedt } = useModeration();
+  const slug = params.slug;
+  const istNeu = slug === undefined;
+  const [fertig, setFertig] = useState(null); // nur wenn der Browser den Token nicht merken kann
   useTitel(istNeu ? 'Neuer Beitrag' : 'Beitrag bearbeiten');
 
-  const l = useLaden(async () => {
-    if (istNeu || !nutzer) return null;
-    const meine = await api.meinePosts();
-    const eintrag = meine.find((p) => String(p.id) === String(id));
-    if (!eintrag) { const e = new Error('Diesen Beitrag findest Du nicht unter Deinen Beiträgen.'); e.status = 404; throw e; }
-    return api.post(eintrag.slug);
-  }, [id, nutzer?.id]);
+  const l = useLaden(async () => (istNeu ? null : api.post(slug)), [slug]);
+  const umleitung = l.daten?.redirectTo;
+  useEffect(() => {
+    if (umleitung) navigate(`/editor/${encodeURIComponent(umleitung)}`, { ersetzen: true });
+  }, [umleitung, navigate]);
 
-  if (nutzer === undefined) return <div className="container abschnitt"><Laden /></div>;
-  if (nutzer === null) {
+  const post = l.daten && !l.daten.redirectTo ? l.daten : null;
+  const token = post ? holeToken(post.id) : '';
+
+  const gespeichert = (neu) => {
+    if (!istNeu) { navigate(`/blog/${encodeURIComponent(neu.slug)}`); return; }
+    if (merkeToken(neu.id, neu.editToken)) { navigate(`/blog/${encodeURIComponent(neu.slug)}`); return; }
+    setFertig({ slug: neu.slug, link: bearbeitenLink(neu.slug, neu.editToken, window.location.origin) });
+  };
+
+  if (fertig) {
     return (
       <div className="container--text abschnitt seite">
-        <Leer titel="Bitte melde Dich an"><p>Zum Schreiben musst Du angemeldet sein.</p><Link className="btn" to={`/login?weiter=${encodeURIComponent(istNeu ? '/editor' : `/editor/${id}`)}`}>Zum Login</Link></Leer>
+        <h1 className="graffiti">Veröffentlicht</h1>
+        <Meldung>Dein Beitrag ist online. Dein Browser kann sich den Bearbeitungslink nicht merken.</Meldung>
+        <p>Heb diesen Link gut auf, nur damit kannst Du den Beitrag später ändern oder löschen. Gib ihn niemandem weiter:</p>
+        <p className="bearbeitungslink"><code>{fertig.link}</code></p>
+        <p className="mehr"><Link className="btn" to={`/blog/${encodeURIComponent(fertig.slug)}`}>Zum Beitrag</Link></p>
       </div>
     );
   }
+  if (!istNeu && (moderationLaedt || (l.laedt && !l.daten) || umleitung)) return <div className="container abschnitt"><Laden text="Beitrag wird geladen …" /></div>;
+  if (!istNeu && l.fehler) return <div className="container abschnitt seite"><FehlerBox fehler={l.fehler} erneut={l.neuLaden} /></div>;
+  if (!istNeu && !token && !admin) {
+    return (
+      <div className="container--text abschnitt seite">
+        <Leer titel="Hier kannst Du nichts ändern">
+          <p>Ändern und Löschen geht nur in dem Browser, in dem Du den Beitrag geschrieben hast, oder mit Deinem Bearbeitungslink. Sonst kann die Moderation helfen.</p>
+          <Link className="btn" to={`/blog/${encodeURIComponent(slug)}`}>Zum Beitrag</Link>
+        </Leer>
+      </div>
+    );
+  }
+  const start = istNeu ? { ...LEER, authorName: holeName() } : alsFormular(post);
   return (
     <div className="container abschnitt seite">
       <h1 className="graffiti">{istNeu ? 'Neuer Beitrag' : 'Beitrag bearbeiten'}</h1>
-      {l.laedt && !istNeu ? <Laden text="Beitrag wird geladen …" />
-        : l.fehler ? <FehlerBox fehler={l.fehler} erneut={l.neuLaden} />
-        : (
-          <EditorFormular key={id || 'neu'} istNeu={istNeu} postId={id} start={alsFormular(l.daten)}
-            beiSpeichern={(post) => navigate(post.published ? `/blog/${encodeURIComponent(post.slug)}` : '/meine-beitraege')} />
-        )}
+      <Schreibhinweis />
+      <EditorFormular key={slug || 'neu'} istNeu={istNeu} postId={post?.id} token={token} start={start}
+        abbrechenZiel={istNeu ? '/blog' : `/blog/${encodeURIComponent(slug)}`} beiSpeichern={gespeichert} />
     </div>
   );
 }

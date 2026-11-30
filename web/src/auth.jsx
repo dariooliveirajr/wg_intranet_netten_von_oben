@@ -1,35 +1,45 @@
-// Auth-Kontext: me, login, logout.
+// Moderations-Kontext: Ist Moderation eingerichtet, und ist diese Sitzung angemeldet? (ADR 0009)
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from './api.js';
 
-const AuthKontext = createContext(null);
+const ModerationKontext = createContext(null);
 
-/** `nutzer`: undefined = wird noch geladen, null = abgemeldet, Objekt = angemeldet. */
-export function AuthProvider({ children, startNutzer }) {
-  const [nutzer, setNutzer] = useState(startNutzer);
+/**
+ * `status`: undefined = wird noch geladen, sonst { admin, moderation }.
+ * Fällt GET /api/auth/me aus, gilt: keine Moderation, die Seite funktioniert trotzdem.
+ */
+export function ModerationProvider({ children, startStatus }) {
+  const [status, setStatus] = useState(startStatus);
 
   useEffect(() => {
-    if (startNutzer !== undefined) return undefined;
+    if (startStatus !== undefined) return undefined;
     let aktiv = true;
-    api.me().then((d) => aktiv && setNutzer(d?.user ?? null)).catch(() => aktiv && setNutzer(null));
+    api.me()
+      .then((d) => aktiv && setStatus({ admin: !!d?.admin, moderation: !!d?.moderation }))
+      .catch(() => aktiv && setStatus({ admin: false, moderation: false }));
     return () => { aktiv = false; };
-  }, [startNutzer]);
+  }, [startStatus]);
 
-  const login = useCallback(async (name, passwort) => {
-    const d = await api.login(name, passwort);
-    setNutzer(d.user);
-    return d.user;
+  const anmelden = useCallback(async (passwort) => {
+    await api.login(passwort);
+    setStatus({ admin: true, moderation: true });
   }, []);
-  const logout = useCallback(async () => {
-    try { await api.logout(); } finally { setNutzer(null); }
+  const abmelden = useCallback(async () => {
+    try { await api.logout(); } finally { setStatus((s) => ({ ...(s || {}), admin: false })); }
   }, []);
 
-  const wert = useMemo(() => ({ nutzer, laedt: nutzer === undefined, login, logout }), [nutzer, login, logout]);
-  return <AuthKontext.Provider value={wert}>{children}</AuthKontext.Provider>;
+  const wert = useMemo(() => ({
+    laedt: status === undefined,
+    admin: !!status?.admin,
+    moderation: !!status?.moderation,
+    anmelden,
+    abmelden,
+  }), [status, anmelden, abmelden]);
+  return <ModerationKontext.Provider value={wert}>{children}</ModerationKontext.Provider>;
 }
 
-export function useAuth() {
-  const k = useContext(AuthKontext);
-  if (!k) throw new Error('useAuth braucht einen AuthProvider');
+export function useModeration() {
+  const k = useContext(ModerationKontext);
+  if (!k) throw new Error('useModeration braucht einen ModerationProvider');
   return k;
 }

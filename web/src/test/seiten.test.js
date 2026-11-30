@@ -12,26 +12,59 @@ const post = {
   tags: ['kochen', 'küche'], coverImage: '/uploads/abc.png', published: true,
   createdAt: '2026-11-30T12:00:00.000Z', updatedAt: '2026-11-30T12:00:00.000Z', body: '# Hallo\n\nText mit [Link](javascript:alert(1)).\n\n- eins\n- zwei',
 };
-const mitRouter = (kind, nutzer) => h(E.RouterProvider, { url: '/' }, h(E.AuthProvider, { startNutzer: nutzer }, kind));
+const KEINE_MODERATION = { admin: false, moderation: false };
+const mitRouter = (kind, moderation = KEINE_MODERATION) => h(E.RouterProvider, { url: '/' }, h(E.ModerationProvider, { startStatus: moderation }, kind));
 
 for (const [url, erwartet] of [
-  ['/', 'Die Netten von Oben'], ['/blog', 'Blog'], ['/blog/x', 'Beitrag wird geladen'], ['/login', 'Anmelden'],
-  ['/meine-beitraege', 'Bitte melde Dich an'], ['/editor', 'Bitte melde Dich an'], ['/nichts', 'Hier ist nichts'],
+  ['/', 'Die Netten von Oben'], ['/blog', 'Blog'], ['/blog/x', 'Beitrag wird geladen'], ['/beitrag/x', 'Beitrag wird geladen'],
+  ['/editor', 'Dein Name'], ['/nichts', 'Hier ist nichts'],
 ]) {
-  test(`App ${url} rendert ohne Absturz (abgemeldet)`, () => {
-    const out = renderToString(h(E.App, { url, nutzer: null }));
+  test(`App ${url} rendert ohne Absturz`, () => {
+    const out = renderToString(h(E.App, { url, moderation: KEINE_MODERATION }));
     assert.match(out, new RegExp(erwartet));
     assert.match(out, /<main id="inhalt"/);
     assert.match(out, /Hauptnavigation/);
   });
 }
 
-test('App: angemeldet zeigt Meine Beiträge, Editor rendert', () => {
-  assert.match(renderToString(h(E.App, { url: '/meine-beitraege', nutzer: { id: 1, name: 'tester' } })), /Neuer Beitrag/);
-  const ed = renderToString(h(E.App, { url: '/editor', nutzer: { id: 1, name: 'tester' } }));
+test('Navigation: Start, Blog, Apps und auffälliger Button „Beitrag schreiben“, kein Login, keine Konten', () => {
+  const out = renderToString(h(E.App, { url: '/', moderation: KEINE_MODERATION }));
+  const nav = /<nav[^]*?<\/nav>/.exec(out)[0];
+  assert.match(nav, />Start</);
+  assert.match(nav, />Blog</);
+  assert.match(nav, />Apps</);
+  assert.match(nav, /href="\/editor" class="btn nav__schreiben">Beitrag schreiben</);
+  for (const verboten of [/Anmelden/, /Abmelden/, /Meine Beiträge/, /\/login/, /Konto/]) assert.doesNotMatch(out, verboten);
+  assert.doesNotMatch(out, /Moderation/); // Footer-Link nur, wenn der Server Moderation anbietet
+});
+
+test('Footer: Moderationslink nur bei aktivierter Moderation, als Admin „Moderation beenden“', () => {
+  const R = (m) => renderToString(h(E.App, { url: '/nichts', moderation: m }));
+  assert.match(R({ admin: false, moderation: true }), /<button[^>]*aria-expanded="false"[^>]*>Moderation<\/button>/);
+  assert.doesNotMatch(R(KEINE_MODERATION), /Moderation/);
+  const admin = R({ admin: true, moderation: true });
+  assert.match(admin, /Moderation beenden/);
+  assert.match(admin, /Moderation ist aktiv/);
+});
+
+test('Moderationsformular: Label, Passwortfeld, Fehler', () => {
+  const out = renderToString(mitRouter(h(E.ModerationZugang), { admin: false, moderation: true }));
+  assert.match(out, /aria-controls="moderation-formular"/);
+  assert.doesNotMatch(out, /type="password"/); // erst nach dem Aufklappen
+});
+
+test('Editor rendert mit Namensfeld, Hinweis, ohne Entwurf-Optionen', () => {
+  const ed = renderToString(h(E.App, { url: '/editor', moderation: KEINE_MODERATION }));
   assert.match(ed, /Textformatierung/);
+  assert.match(ed, /for="ed-name"/);
+  assert.match(ed, /Dein Name/);
   assert.match(ed, /for="ed-titel"/);
   assert.match(ed, /Vorschau/);
+  assert.match(ed, /sofort für alle im WLAN sichtbar/);
+  assert.match(ed, /Hass gegen Menschen/);
+  assert.match(ed, /Nazipropaganda/);
+  assert.match(ed, /Veröffentlichen<\/button>/);
+  for (const verboten of [/Entwurf/, /ed-veroeffentlicht/, /type="checkbox"/]) assert.doesNotMatch(ed, verboten);
 });
 
 test('Startseite: Haltung mit allen Stickern, Hero mit Logo', () => {
@@ -66,40 +99,78 @@ test('Blog-Liste: Karten, Escaping, leer, Fehler', () => {
   assert.match(R({ laedt: true }), /Beiträge werden geladen/);
 });
 
-test('Beitragsseite: Markdown sicher, Buttons nur für Autor:in, Entwurf-Hinweis', () => {
+test('Beitragsseite: Markdown sicher, Buttons nur mit Bearbeitungsrecht, Autorname als Text', () => {
   const R = (p) => renderToString(mitRouter(h(E.BeitragAnsicht, { post, ...p })));
-  const out = R({ eigener: true });
+  const out = R({ darfAendern: true });
   assert.match(out, /<h1 class="beitrag__titel">/);
   assert.match(out, /<h2>Hallo<\/h2>/);
   assert.ok(!out.includes('javascript:'));
   assert.match(out, /Bearbeiten/);
   assert.match(out, /Löschen/);
-  assert.ok(!R({ eigener: false }).includes('Löschen'));
-  assert.match(R({ eigener: false, post: { ...post, published: false } }), /Entwurf/);
+  assert.match(out, /href="\/editor\/kochen-fuer-alle"/);
+  const ohne = R({ darfAendern: false });
+  assert.ok(!ohne.includes('Löschen'));
+  assert.ok(!ohne.includes('Bearbeiten'));
+  assert.doesNotMatch(ohne, /Entwurf/);
+  assert.match(R({ darfAendern: true, ausModeration: true }), /Moderation/);
+  const xss = R({ darfAendern: false, post: { ...post, author: '<img src=x onerror=alert(1)>' } });
+  assert.ok(!xss.includes('<img src=x'));
+  assert.match(xss, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
-test('Login-Formular: Labels und Fehler', () => {
-  const out = renderToString(h(E.LoginFormular, { beiLogin() {}, fehler: 'Name oder Passwort stimmt nicht.' }));
-  assert.match(out, /for="login-name"/);
-  assert.match(out, /for="login-passwort"/);
-  assert.match(out, /role="alert"/);
-  assert.match(out, /autoComplete="current-password"|autocomplete="current-password"/);
+test('Beitragsseite: Bearbeitungslink zum Aufheben nur, wenn übergeben', () => {
+  const R = (p) => renderToString(mitRouter(h(E.BeitragAnsicht, { post, darfAendern: true, ...p })));
+  const out = R({ bearbeitungslink: 'http://wg.local/beitrag/kochen-fuer-alle#bearbeiten=abc' });
+  assert.match(out, /Bearbeitungslink für ein anderes Gerät/);
+  assert.match(out, /#bearbeiten=abc/);
+  assert.doesNotMatch(R({}), /Bearbeitungslink/);
 });
 
-test('Meine Beiträge: Entwürfe werden markiert', () => {
-  const out = renderToString(mitRouter(h(E.Beitragstabelle, { posts: [post, { ...post, id: 4, published: false, title: 'Geheim' }] })));
-  assert.match(out, /Veröffentlicht/);
-  assert.match(out, /Entwurf/);
-  assert.match(out, /\/editor\/4/);
+test('Leere Listen: Aufforderung zum Schreiben statt Anmelden', () => {
+  const blog = renderToString(mitRouter(h(E.BlogListe, { seite: 1, q: '', tag: '', daten: { posts: [], total: 0, page: 1, pageSize: 10 } })));
+  assert.match(blog, /href="\/editor"[^>]*>Beitrag schreiben</);
+  const start = renderToString(mitRouter(h(E.NeuesteBeitraege, { daten: { posts: [] }, laedt: false })));
+  assert.match(start, /Noch nichts da/);
+  assert.match(start, /href="\/editor"/);
+  assert.doesNotMatch(start, /Anmelden|login/);
+});
+
+test('Token-Speicher: merken, lesen, vergessen; gesperrter Speicher wirft nicht', () => {
+  const T = E.Token;
+  const speicher = new Map();
+  const fake = { getItem: (k) => speicher.get(k) ?? null, setItem: (k, v) => speicher.set(k, v), removeItem: (k) => speicher.delete(k) };
+  assert.equal(T.merkeToken(7, 'tok', fake), true);
+  assert.equal(T.holeToken(7, fake), 'tok');
+  assert.equal(T.holeToken(8, fake), '');
+  T.vergissToken(7, fake);
+  assert.equal(T.holeToken(7, fake), '');
+  T.merkeName('Sam', fake);
+  assert.equal(T.holeName(fake), 'Sam');
+  const kaputt = { getItem() { throw new Error('gesperrt'); }, setItem() { throw new Error('gesperrt'); }, removeItem() { throw new Error('gesperrt'); } };
+  assert.equal(T.merkeToken(1, 'x', kaputt), false);
+  assert.equal(T.holeToken(1, kaputt), '');
+  assert.equal(T.holeName(kaputt), '');
+  assert.doesNotThrow(() => { T.vergissToken(1, kaputt); T.merkeName('x', kaputt); });
+  assert.equal(T.merkeToken(1, 'x', null), false);
+  assert.equal(T.lokalerSpeicher(), null); // kein window im Node-Test
+});
+
+test('Token aus dem Hash und Bearbeitungslink', () => {
+  const t = 'A'.repeat(43);
+  assert.equal(E.Token.tokenAusHash(`#bearbeiten=${t}`), t);
+  assert.equal(E.Token.tokenAusHash(`bearbeiten=${t}`), t);
+  for (const schlecht of ['', '#', '#bearbeiten=', '#bearbeiten=kurz', '#anker', `#bearbeiten=${t}&x=1`, `#bearbeiten=<script>${t}`]) assert.equal(E.Token.tokenAusHash(schlecht), '');
+  assert.equal(E.Token.bearbeitenLink('mein-beitrag', t, 'http://wg.local'), `http://wg.local/beitrag/mein-beitrag#bearbeiten=${t}`);
 });
 
 test('Editor: bestehender Beitrag füllt das Formular, Vorschau nutzt den Renderer', () => {
-  const start = { title: 'Titel', body: '## Unter\n\n**fett**', tagsText: 'a, b', coverImage: '/uploads/x.png', published: true };
-  const out = renderToString(mitRouter(h(E.EditorFormular, { start, istNeu: false, postId: 3 })));
+  const start = { authorName: 'Sam', title: 'Titel', body: '## Unter\n\n**fett**', tagsText: 'a, b', coverImage: '/uploads/x.png' };
+  const out = renderToString(mitRouter(h(E.EditorFormular, { start, istNeu: false, postId: 3, token: 'tok' })));
+  assert.match(out, /value="Sam"/);
   assert.match(out, /value="Titel"/);
   assert.match(out, /<strong>fett<\/strong>/);
-  assert.match(out, /checked/);
   assert.match(out, /Cover entfernen/);
   assert.match(out, /Erkannt: #a #b/);
+  assert.match(out, />Speichern<\/button>/);
   assert.ok(!out.includes('Ungespeicherte Änderungen'));
 });

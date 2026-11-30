@@ -49,14 +49,13 @@ export function Datum({ wert }) {
   return text ? <time dateTime={isoTag(wert)}>{text}</time> : null;
 }
 
-export function PostKarte({ post, ebene = 3, zeigeStatus = false }) {
+export function PostKarte({ post, ebene = 3 }) {
   const H = `h${ebene}`;
   return (
     <article className="karte post-karte">
       {post.coverImage && <img className="post-karte__bild" src={post.coverImage} alt="" loading="lazy" />}
       <H className="karte__titel"><Link to={`/blog/${encodeURIComponent(post.slug)}`}>{post.title}</Link></H>
       <p className="karte__meta">
-        {zeigeStatus && !post.published && <><span className="tag tag--rot">Entwurf</span>{' '}</>}
         <Datum wert={post.createdAt} />{post.author ? <> · von {post.author}</> : null}
       </p>
       {post.excerpt && <p>{post.excerpt}</p>}

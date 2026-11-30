@@ -34,7 +34,7 @@ export function BlogListe({ daten, fehler, laedt, erneut, seite, q, tag }) {
     return (
       <Leer titel={q || tag ? 'Nichts gefunden' : 'Noch keine Beiträge'}>
         <p>{q || tag ? 'Zu dieser Suche gibt es keine Beiträge. Probier einen anderen Begriff.' : 'Hier ist es noch still. Schreib den ersten Beitrag!'}</p>
-        {(q || tag) && <Link className="btn btn--sekundaer" to="/blog">Alle Beiträge zeigen</Link>}
+        {q || tag ? <Link className="btn btn--sekundaer" to="/blog">Alle Beiträge zeigen</Link> : <Link className="btn" to="/editor">Beitrag schreiben</Link>}
       </Leer>
     );
   }

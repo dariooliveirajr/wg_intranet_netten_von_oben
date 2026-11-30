@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useRoute } from './router.jsx';
-import { useAuth } from './auth.jsx';
+import { Link, useRoute } from './router.jsx';
+import { useModeration } from './auth.jsx';
+import { Meldung } from './components.jsx';
 
 const AKTIV = {
   start: ['start'],
   blog: ['blog', 'beitrag'],
-  meine: ['meine', 'editor', 'editor-neu'],
-  login: ['login'],
+  schreiben: ['editor-neu'],
 };
 function aktiv(route, key) { return AKTIV[key].includes(route.name) ? { 'aria-current': 'page' } : {}; }
 
 export function Navigation() {
   const route = useRoute();
-  const navigate = useNavigate();
-  const { nutzer, logout } = useAuth();
   const [offen, setOffen] = useState(false);
   useEffect(() => { setOffen(false); }, [route.pfad]);
 
@@ -32,22 +30,53 @@ export function Navigation() {
             <li><Link className="nav__link" to="/" {...aktiv(route, 'start')}>Start</Link></li>
             <li><Link className="nav__link" to="/blog" {...aktiv(route, 'blog')}>Blog</Link></li>
             <li><Link className="nav__link" to="/#apps">Apps</Link></li>
-            {nutzer ? (
-              <>
-                <li><Link className="nav__link" to="/meine-beitraege" {...aktiv(route, 'meine')}>Meine Beiträge</Link></li>
-                <li>
-                  <button type="button" className="nav__link nav__knopf" onClick={async () => { await logout(); navigate('/'); }}>
-                    Abmelden<span className="sr-only"> ({nutzer.name})</span>
-                  </button>
-                </li>
-              </>
-            ) : nutzer === null ? (
-              <li><Link className="nav__link" to="/login" {...aktiv(route, 'login')}>Anmelden</Link></li>
-            ) : null}
+            <li><Link className="btn nav__schreiben" to="/editor" {...aktiv(route, 'schreiben')}>Beitrag schreiben</Link></li>
           </ul>
         </nav>
       </div>
     </header>
+  );
+}
+
+/** Kleiner Moderationszugang im Footer; nur sichtbar, wenn der Server Moderation eingerichtet hat. */
+export function ModerationZugang() {
+  const { moderation, admin, anmelden, abmelden } = useModeration();
+  const [offen, setOffen] = useState(false);
+  const [passwort, setPasswort] = useState('');
+  const [fehler, setFehler] = useState('');
+  const [sendet, setSendet] = useState(false);
+  if (!moderation) return null;
+
+  if (admin) {
+    return (
+      <p className="footer__moderation">
+        <span>Moderation ist aktiv: Du kannst jeden Beitrag bearbeiten und löschen.</span>{' '}
+        <button type="button" className="footer__knopf" onClick={() => abmelden().catch(() => {})}>Moderation beenden</button>
+      </p>
+    );
+  }
+  const senden = async (e) => {
+    e.preventDefault();
+    setSendet(true); setFehler('');
+    try { await anmelden(passwort); setPasswort(''); setOffen(false); }
+    catch (err) { setFehler(err.message); }
+    setSendet(false);
+  };
+  return (
+    <div className="footer__moderation">
+      <button type="button" className="footer__knopf" aria-expanded={offen} aria-controls="moderation-formular" onClick={() => setOffen((o) => !o)}>Moderation</button>
+      {offen && (
+        <form id="moderation-formular" className="footer__formular" onSubmit={senden} noValidate>
+          <p>Nur für die Moderation der WG. Das Passwort kennt, wer den Server betreibt.</p>
+          <div aria-live="polite">{fehler && <Meldung art="fehler">{fehler}</Meldung>}</div>
+          <label htmlFor="moderation-passwort">Moderationspasswort</label>
+          <div className="footer__zeile">
+            <input id="moderation-passwort" type="password" autoComplete="current-password" value={passwort} onChange={(e) => setPasswort(e.target.value)} required />
+            <button className="btn btn--sekundaer" type="submit" disabled={sendet || !passwort}>{sendet ? 'Prüft …' : 'Anmelden'}</button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }
 
@@ -75,6 +104,7 @@ export function Footer() {
           </div>
         </div>
         <p className="footer__klein">Gemalt, gebaut und gepflegt von den Netten von Oben.</p>
+        <ModerationZugang />
       </div>
     </footer>
   );
