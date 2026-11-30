@@ -1,19 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { useAuth } from '../auth.jsx';
+import { useModeration } from '../auth.jsx';
 import { useLaden, useTitel } from '../hooks.js';
 import { Link, useNavigate, useRoute } from '../router.jsx';
 import { Datum, FehlerBox, Laden, Meldung, Tags } from '../components.jsx';
 import { Markdown } from '../markdown.jsx';
+import { bearbeitenLink, holeToken, merkeToken, tokenAusHash, vergissToken } from '../lib/token.js';
 import NichtGefunden from './NichtGefunden.jsx';
 
-export function BeitragAnsicht({ post, eigener, beiLoeschen, loeschFehler, loescht }) {
+export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearbeitungslink = '', beiLoeschen, loeschFehler, loescht }) {
   const [frage, setFrage] = useState(false);
   return (
     <article className="beitrag">
       <header className="beitrag__kopf">
         <p className="beitrag__zurueck"><Link to="/blog">← Zurück zum Blog</Link></p>
-        {!post.published && <p><span className="tag tag--rot">Entwurf, nur für Dich sichtbar</span></p>}
         <h1 className="beitrag__titel">{post.title}</h1>
         <p className="beitrag__meta">
           {post.author ? <>Von <strong>{post.author}</strong> · </> : null}
@@ -24,10 +24,11 @@ export function BeitragAnsicht({ post, eigener, beiLoeschen, loeschFehler, loesc
       </header>
       {post.coverImage && <img className="beitrag__cover" src={post.coverImage} alt="" />}
       <div className="artikel"><Markdown text={post.body} /></div>
-      {eigener && (
+      {darfAendern && (
         <div className="beitrag__aktionen">
-          <Link className="btn" to={`/editor/${post.id}`}>Bearbeiten</Link>
+          <Link className="btn" to={`/editor/${encodeURIComponent(post.slug)}`}>Bearbeiten</Link>
           {!frage && <button type="button" className="btn btn--gefahr" onClick={() => setFrage(true)}>Löschen</button>}
+          {ausModeration && <span className="tag">Moderation</span>}
           {frage && (
             <div className="bestaetigung" role="alertdialog" aria-labelledby="loesch-frage">
               <p id="loesch-frage"><strong>Beitrag wirklich löschen?</strong> Das lässt sich nicht rückgängig machen.</p>
@@ -38,6 +39,13 @@ export function BeitragAnsicht({ post, eigener, beiLoeschen, loeschFehler, loesc
           {loeschFehler && <Meldung art="fehler">{loeschFehler}</Meldung>}
         </div>
       )}
+      {bearbeitungslink && (
+        <details className="bearbeitungslink">
+          <summary>Bearbeitungslink für ein anderes Gerät</summary>
+          <p>Mit diesem Link kannst Du den Beitrag auch in einem anderen Browser ändern oder löschen. Gib ihn nicht weiter, wer ihn hat, darf alles damit.</p>
+          <code>{bearbeitungslink}</code>
+        </details>
+      )}
     </article>
   );
 }
@@ -45,26 +53,55 @@ export function BeitragAnsicht({ post, eigener, beiLoeschen, loeschFehler, loesc
 export default function Beitrag() {
   const { params } = useRoute();
   const navigate = useNavigate();
-  const { nutzer } = useAuth();
-  const l = useLaden(() => api.post(params.slug), [params.slug, nutzer?.id]);
+  const { admin } = useModeration();
+  const l = useLaden(() => api.post(params.slug), [params.slug]);
+  const [token, setToken] = useState(() => '');
   const [loescht, setLoescht] = useState(false);
   const [loeschFehler, setLoeschFehler] = useState('');
-  useTitel(l.daten?.title || 'Beitrag');
+  const post = l.daten && !l.daten.redirectTo ? l.daten : null;
+  useTitel(post?.title || 'Beitrag');
 
-  if (l.laedt && !l.daten) return <div className="container abschnitt"><Laden text="Beitrag wird geladen …" /></div>;
+  // Alter Slug: auf die neue Adresse umleiten und dabei den Bearbeiten-Fragmentteil behalten.
+  const umleitung = l.daten?.redirectTo;
+  useEffect(() => {
+    if (umleitung) navigate(`/blog/${encodeURIComponent(umleitung)}${window.location.hash}`, { ersetzen: true });
+  }, [umleitung, navigate]);
+
+  // Token aus dem Bearbeitungslink übernehmen (und aus der Adresszeile entfernen) oder aus dem Speicher lesen.
+  const id = post?.id;
+  useEffect(() => {
+    if (id === undefined) return;
+    const ausLink = tokenAusHash(window.location.hash);
+    if (ausLink) {
+      merkeToken(id, ausLink);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setToken(ausLink);
+    } else {
+      setToken(holeToken(id));
+    }
+  }, [id]);
+
+  if (umleitung || (l.laedt && !l.daten)) return <div className="container abschnitt"><Laden text="Beitrag wird geladen …" /></div>;
   if (l.fehler?.status === 404) return <NichtGefunden text="Diesen Beitrag gibt es nicht, oder er wurde gelöscht." />;
   if (l.fehler) return <div className="container abschnitt"><FehlerBox fehler={l.fehler} erneut={l.neuLaden} /></div>;
 
-  const post = l.daten;
-  const eigener = !!nutzer && nutzer.name === post.author;
+  const darfAendern = !!token || admin;
   const loeschen = async () => {
     setLoescht(true); setLoeschFehler('');
-    try { await api.postLoeschen(post.id); navigate('/meine-beitraege'); }
+    try { await api.postLoeschen(post.id, token); vergissToken(post.id); navigate('/blog'); }
     catch (e) { setLoeschFehler(e.message); setLoescht(false); }
   };
   return (
     <div className="container--text abschnitt seite">
-      <BeitragAnsicht post={post} eigener={eigener} beiLoeschen={loeschen} loeschFehler={loeschFehler} loescht={loescht} />
+      <BeitragAnsicht
+        post={post}
+        darfAendern={darfAendern}
+        ausModeration={admin && !token}
+        bearbeitungslink={token ? bearbeitenLink(post.slug, token, window.location.origin) : ''}
+        beiLoeschen={loeschen}
+        loeschFehler={loeschFehler}
+        loescht={loescht}
+      />
     </div>
   );
 }

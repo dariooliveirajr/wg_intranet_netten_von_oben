@@ -2,7 +2,7 @@
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { expect } from './erwartung.js';
-import { apiAnmelden, beitragAnlegen, neueSeite, rahmen } from './helpers.js';
+import { beitragAnlegen, neueSeite, rahmen } from './helpers.js';
 
 const ANZAHL = 23;
 const nr = (i) => String(i).padStart(2, '0');
@@ -11,16 +11,13 @@ describe('Suche, Tags, Paginierung', () => {
   const z = rahmen({ before, after });
 
   before(async () => {
-    const cookie = await apiAnmelden(z.stack, z.stack.a);
     for (let i = 1; i <= ANZAHL; i++) {
-      await beitragAnlegen(z.stack, cookie, {
+      await beitragAnlegen(z.stack, {
         title: `Beitrag ${nr(i)}`,
         body: i === 7 ? 'Heute gibt es Kürbissuppe mit Brot.' : `Text von Beitrag ${nr(i)}.`,
         tags: i % 2 === 1 ? ['kochen', 'alltag'] : ['alltag'],
-        published: true,
       });
     }
-    await beitragAnlegen(z.stack, cookie, { title: 'Unveröffentlicht', body: 'Kürbissuppe im Entwurf.', tags: ['kochen'], published: false });
   });
 
   test('Paginierung: 10 pro Seite, vorwärts, rückwärts, Deep-Link', async () => {
@@ -72,7 +69,6 @@ describe('Suche, Tags, Paginierung', () => {
     await expect(page.getByText('1 Beitrag zu „Kürbissuppe“', { exact: true })).toBeVisible();
     await expect(karten).toHaveCount(1);
     await expect(karten.first().getByRole('heading')).toContainText('Beitrag 07');
-    await expect(page.getByText('Unveröffentlicht')).toHaveCount(0); // Entwurf taucht nicht auf
 
     // Suche im Titel, Groß-/Kleinschreibung egal
     await page.getByLabel('Suche im Blog').fill('beitrag 2');

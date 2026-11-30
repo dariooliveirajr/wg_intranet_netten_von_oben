@@ -1,8 +1,10 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startInstance, PASSWORD, PNG } from './testutil.js';
+import { createHash } from 'node:crypto';
+import { startInstance, ADMIN_PASSWORD, PNG } from './testutil.js';
 
-const post = (o = {}) => ({ title: 'Hallo Welt', body: 'Erster Text', tags: [], published: true, ...o });
+const post = (o = {}) => ({ authorName: 'Anna', title: 'Hallo Welt', body: 'Erster Text', tags: [], ...o });
+const token = (t) => ({ 'x-edit-token': t });
 
 describe('Health, Apps, Header', () => {
   let t;
@@ -42,15 +44,15 @@ describe('Health, Apps, Header', () => {
   });
 });
 
-describe('Auth', () => {
+describe('Moderation per Passwort', () => {
   let t;
   before(async () => (t = await startInstance({ app: { loginMaxAttempts: 3 } })));
   after(() => t.close());
 
-  test('Login ok setzt Cookie mit Flags, me liefert Nutzer', async () => {
-    const r = await t.login('anna');
+  test('Login ok setzt Cookie mit Flags, me liefert admin und moderation', async () => {
+    const r = await t.login();
     assert.equal(r.status, 200);
-    assert.equal(r.json.user.name, 'anna');
+    assert.deepEqual(r.json, { admin: true });
     const sc = r.headers.get('set-cookie');
     assert.match(sc, /^wg_session=/);
     assert.match(sc, /HttpOnly/);
@@ -58,160 +60,322 @@ describe('Auth', () => {
     assert.match(sc, /Path=\//);
     assert.match(sc, /Max-Age=1209600/);
     const me = await t.req('GET', '/api/auth/me', { cookie: r.cookie });
-    assert.equal(me.json.user.name, 'anna');
+    assert.deepEqual(me.json, { admin: true, moderation: true });
   });
 
-  test('me ohne Login: user null', async () => {
+  test('me ohne Login: admin false, moderation true', async () => {
     const me = await t.req('GET', '/api/auth/me');
     assert.equal(me.status, 200);
-    assert.deepEqual(me.json, { user: null });
+    assert.deepEqual(me.json, { admin: false, moderation: true });
   });
 
-  test('manipuliertes Cookie wird abgelehnt', async () => {
-    const r = await t.login('anna');
+  test('manipuliertes oder fremd signiertes Cookie wird abgelehnt', async () => {
+    const r = await t.login();
     const me = await t.req('GET', '/api/auth/me', { cookie: r.cookie.slice(0, -2) + 'xx' });
-    assert.equal(me.json.user, null);
+    assert.equal(me.json.admin, false);
+    const faelschung = `wg_session=admin.${Math.floor(Date.now() / 1000) + 1000}.AAAA`;
+    assert.equal((await t.req('GET', '/api/auth/me', { cookie: faelschung })).json.admin, false);
   });
 
-  test('Logout löscht Cookie, braucht Login', async () => {
-    const no = await t.req('POST', '/api/auth/logout');
-    assert.equal(no.status, 401);
-    const r = await t.login('ben');
+  test('Logout löscht das Cookie', async () => {
+    const r = await t.login();
     const out = await t.req('POST', '/api/auth/logout', { cookie: r.cookie });
     assert.equal(out.status, 204);
     assert.match(out.headers.get('set-cookie'), /Max-Age=0/);
   });
 
-  test('Login ohne Body-Felder: 400, falscher Content-Type: 415', async () => {
-    const a = await t.req('POST', '/api/auth/login', { body: { name: 'anna' } });
-    assert.equal(a.status, 400);
-    const b = await t.req('POST', '/api/auth/login', { raw: 'name=anna', headers: { 'content-type': 'text/plain' } });
+  test('Login ohne Passwort: 400, falscher Content-Type: 415', async () => {
+    assert.equal((await t.req('POST', '/api/auth/login', { body: {} })).status, 400);
+    const b = await t.req('POST', '/api/auth/login', { raw: 'password=x', headers: { 'content-type': 'text/plain' } });
     assert.equal(b.status, 415);
   });
 
   test('falsches Passwort 401, danach Rate-Limit 429 (auch mit richtigem Passwort)', async () => {
     for (let i = 0; i < 3; i++) {
-      const r = await t.login('anna', 'falsch-falsch-falsch');
+      const r = await t.login('falsch-falsch-falsch');
       assert.equal(r.status, 401);
-      assert.equal(r.json.error, 'Name oder Passwort ist falsch.');
+      assert.equal(r.json.error, 'Das Passwort ist falsch.');
     }
-    const r = await t.login('anna');
+    const r = await t.login();
     assert.equal(r.status, 429);
+    assert.ok(Number(r.headers.get('retry-after')) >= 1);
   });
 });
 
-describe('Beiträge', () => {
-  let t, anna, ben;
-  before(async () => {
-    t = await startInstance();
-    anna = (await t.login('anna')).cookie;
-    ben = (await t.login('ben')).cookie;
-  });
+describe('Moderation aus (ohne WG_ADMIN_PASSWORD)', () => {
+  let t;
+  before(async () => (t = await startInstance({ app: { adminPassword: null } })));
   after(() => t.close());
 
-  test('ohne Login: 401 bei Schreiben und /my/posts', async () => {
-    assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 401);
-    assert.equal((await t.req('PUT', '/api/posts/1', { body: post() })).status, 401);
-    assert.equal((await t.req('DELETE', '/api/posts/1')).status, 401);
-    assert.equal((await t.req('GET', '/api/my/posts')).status, 401);
+  test('Login antwortet 404 mit deutscher Meldung, me zeigt moderation false', async () => {
+    const r = await t.login('irgendwas');
+    assert.equal(r.status, 404);
+    assert.match(r.json.error, /Moderation/);
+    assert.deepEqual((await t.req('GET', '/api/auth/me')).json, { admin: false, moderation: false });
+  });
+
+  test('ein gefälschtes Cookie macht niemanden zum Admin', async () => {
+    const p = await t.schreibe();
+    const fake = `wg_session=admin.${Math.floor(Date.now() / 1000) + 1000}.${'A'.repeat(43)}`;
+    assert.equal((await t.req('DELETE', `/api/posts/${p.id}`, { cookie: fake })).status, 403);
+  });
+});
+
+describe('Beiträge ohne Konto', () => {
+  let t;
+  before(async () => (t = await startInstance()));
+  after(() => t.close());
+
+  test('Posten ohne Anmeldung: 201, sofort sichtbar, editToken einmalig', async () => {
+    const c = await t.req('POST', '/api/posts', { body: post() });
+    assert.equal(c.status, 201);
+    assert.match(c.json.editToken, /^[A-Za-z0-9_-]{43}$/); // 32 Bytes base64url
+    assert.equal(c.json.author, 'Anna');
+    assert.equal('published' in c.json, false);
+    const get = await t.req('GET', `/api/posts/${c.json.slug}`);
+    assert.equal(get.status, 200);
+    assert.equal('editToken' in get.json, false);
+    assert.equal('edit_token_hash' in get.json, false);
+    assert.ok(!get.text.includes(c.json.editToken));
+    const list = await t.req('GET', '/api/posts');
+    assert.ok(list.json.posts.some((p) => p.slug === c.json.slug));
+    assert.ok(!list.text.includes(c.json.editToken));
+    assert.ok(!list.text.includes('edit_token'));
+  });
+
+  test('in der Datenbank steht nur der SHA-256-Hash des Tokens', async () => {
+    const c = await t.schreibe();
+    const row = t.server.db.prepare('SELECT edit_token_hash FROM posts WHERE id = ?').get(c.id);
+    assert.equal(row.edit_token_hash, createHash('sha256').update(c.editToken).digest('hex'));
+    assert.notEqual(row.edit_token_hash, c.editToken);
+    const alle = JSON.stringify(t.server.db.prepare('SELECT * FROM posts').all());
+    assert.ok(!alle.includes(c.editToken));
+  });
+
+  test('jeder Beitrag bekommt einen anderen Token', async () => {
+    const a = await t.schreibe();
+    const b = await t.schreibe();
+    assert.notEqual(a.editToken, b.editToken);
   });
 
   test('Validierung mit deutschen Meldungen', async () => {
     const cases = [
+      [post({ authorName: '' }), /Name/],
+      [post({ authorName: '   ' }), /Name/],
+      [post({ authorName: undefined }), /Name/],
+      [post({ authorName: 'x'.repeat(41) }), /Name/],
+      [post({ authorName: 42 }), /Name/],
       [post({ title: '' }), /Titel/],
       [post({ title: 'x'.repeat(121) }), /Titel/],
       [post({ body: '' }), /Text/],
       [post({ body: 'x'.repeat(50001) }), /Text/],
       [post({ tags: Array.from({ length: 9 }, (_, i) => 't' + i) }), /Tags/],
-      [post({ published: 'ja' }), /veröffentlicht/],
       [post({ coverImage: 'http://evil/x.png' }), /Titelbild/],
     ];
     for (const [body, re] of cases) {
-      const r = await t.req('POST', '/api/posts', { cookie: anna, body });
+      const r = await t.req('POST', '/api/posts', { body });
       assert.equal(r.status, 400, JSON.stringify(body).slice(0, 60));
       assert.match(r.json.error, re);
     }
+    assert.equal((await t.req('POST', '/api/posts', { body: post({ authorName: 'x'.repeat(40) }) })).status, 201);
+  });
+
+  test('Autorname ist Text: HTML bleibt unverändert, Steuerzeichen und Leerraum werden bereinigt', async () => {
+    const xss = `<img src=x onerror=alert(1)> "Anna" & Co`;
+    const c = await t.req('POST', '/api/posts', { body: post({ authorName: xss }) });
+    assert.equal(c.status, 201);
+    assert.equal(c.json.author, xss);
+    const d = await t.req('POST', '/api/posts', { body: post({ authorName: '  Be\n\tn\u0000  Müller ' }) });
+    assert.equal(d.json.author, 'Be n Müller');
   });
 
   test('JSON-Body über 1 MB: 413; kaputtes JSON: 400', async () => {
-    const big = await t.req('POST', '/api/posts', { cookie: anna, raw: JSON.stringify({ body: 'x'.repeat(1100000) }), headers: { 'content-type': 'application/json' } });
+    const big = await t.req('POST', '/api/posts', { raw: JSON.stringify({ body: 'x'.repeat(1100000) }), headers: { 'content-type': 'application/json' } });
     assert.equal(big.status, 413);
-    const bad = await t.req('POST', '/api/posts', { cookie: anna, raw: '{nope', headers: { 'content-type': 'application/json' } });
+    const bad = await t.req('POST', '/api/posts', { raw: '{nope', headers: { 'content-type': 'application/json' } });
     assert.equal(bad.status, 400);
   });
 
-  test('CRUD, Slug mit Umlauten, Excerpt, Tags klein, Kollision', async () => {
+  test('CRUD mit Token, Slug mit Umlauten, Excerpt, Tags klein, Kollision', async () => {
     const c = await t.req('POST', '/api/posts', {
-      cookie: anna,
       body: post({ title: 'Müll & Größe: Äpfel öffnen!', body: '# Titel\n\nEin **fetter** Text mit [Link](http://x.de) und ![Bild](/uploads/a.png)', tags: ['Putzplan', ' WG ', 'putzplan'] }),
     });
     assert.equal(c.status, 201);
     assert.equal(c.json.slug, 'muell-groesse-aepfel-oeffnen');
-    assert.equal(c.json.author, 'anna');
     assert.deepEqual(c.json.tags, ['putzplan', 'wg']);
     assert.equal(c.json.excerpt, 'Titel Ein fetter Text mit Link und');
-    assert.equal(c.json.published, true);
     assert.ok(c.json.body.startsWith('# Titel'));
 
-    const dup = await t.req('POST', '/api/posts', { cookie: ben, body: post({ title: 'Müll & Größe: Äpfel öffnen!' }) });
+    const dup = await t.req('POST', '/api/posts', { body: post({ title: 'Müll & Größe: Äpfel öffnen!' }) });
     assert.equal(dup.json.slug, 'muell-groesse-aepfel-oeffnen-2');
-    const dup3 = await t.req('POST', '/api/posts', { cookie: ben, body: post({ title: 'Müll & Größe: Äpfel öffnen!' }) });
+    const dup3 = await t.req('POST', '/api/posts', { body: post({ title: 'Müll & Größe: Äpfel öffnen!' }) });
     assert.equal(dup3.json.slug, 'muell-groesse-aepfel-oeffnen-3');
 
-    const get = await t.req('GET', `/api/posts/${c.json.slug}`);
-    assert.equal(get.status, 200);
-    assert.equal(get.json.id, c.json.id);
-
-    const up = await t.req('PUT', `/api/posts/${c.json.id}`, { cookie: anna, body: post({ title: 'Müll & Größe: Äpfel öffnen!', body: 'Neu', tags: ['neu'] }) });
+    const up = await t.req('PUT', `/api/posts/${c.json.id}`, { headers: token(c.json.editToken), body: post({ title: 'Müll & Größe: Äpfel öffnen!', body: 'Neu', tags: ['neu'] }) });
     assert.equal(up.status, 200);
     assert.equal(up.json.body, 'Neu');
     assert.deepEqual(up.json.tags, ['neu']);
     assert.equal(up.json.slug, c.json.slug);
+    assert.equal('editToken' in up.json, false);
 
-    const del = await t.req('DELETE', `/api/posts/${c.json.id}`, { cookie: anna });
+    const del = await t.req('DELETE', `/api/posts/${c.json.id}`, { headers: token(c.json.editToken) });
     assert.equal(del.status, 204);
     assert.equal((await t.req('GET', `/api/posts/${c.json.slug}`)).status, 404);
-    assert.equal((await t.req('DELETE', `/api/posts/${c.json.id}`, { cookie: anna })).status, 404);
+    assert.equal((await t.req('DELETE', `/api/posts/${c.json.id}`, { headers: token(c.json.editToken) })).status, 404);
   });
 
   test('lange Texte: Excerpt höchstens ca. 200 Zeichen', async () => {
-    const r = await t.req('POST', '/api/posts', { cookie: anna, body: post({ title: 'Lang', body: 'wort '.repeat(200) }) });
+    const r = await t.req('POST', '/api/posts', { body: post({ title: 'Lang', body: 'wort '.repeat(200) }) });
     assert.ok(r.json.excerpt.length <= 201);
     assert.ok(r.json.excerpt.endsWith('…'));
   });
 
-  test('fremder Beitrag: PUT/DELETE 403', async () => {
-    const c = await t.req('POST', '/api/posts', { cookie: anna, body: post({ title: 'Annas Beitrag' }) });
-    assert.equal((await t.req('PUT', `/api/posts/${c.json.id}`, { cookie: ben, body: post() })).status, 403);
-    assert.equal((await t.req('DELETE', `/api/posts/${c.json.id}`, { cookie: ben })).status, 403);
-    assert.equal((await t.req('GET', `/api/posts/${c.json.slug}`)).status, 200);
+  test('PUT/DELETE ohne Token, mit falschem oder fremdem Token: 403, unbekannte ID: 404', async () => {
+    const mein = await t.schreibe({ title: 'Annas Beitrag' });
+    const fremd = await t.schreibe({ title: 'Bens Beitrag', authorName: 'Ben' });
+    for (const headers of [{}, token('falsch'), token(''), token(mein.editToken.slice(0, -1) + 'x'), token(fremd.editToken)]) {
+      assert.equal((await t.req('PUT', `/api/posts/${mein.id}`, { headers, body: post({ title: 'Gekapert' }) })).status, 403);
+      assert.equal((await t.req('DELETE', `/api/posts/${mein.id}`, { headers })).status, 403);
+    }
+    assert.equal((await t.req('PUT', '/api/posts/99999', { headers: token(mein.editToken), body: post() })).status, 404);
+    assert.equal((await t.req('PUT', '/api/posts/abc', { headers: token(mein.editToken), body: post() })).status, 404);
+    const get = await t.req('GET', `/api/posts/${mein.slug}`);
+    assert.equal(get.json.title, 'Annas Beitrag');
+    // das Cookie eines Nicht-Admins hilft auch nicht
+    assert.equal((await t.req('DELETE', `/api/posts/${mein.id}`, { cookie: 'wg_session=quatsch' })).status, 403);
   });
 
-  test('Entwurf-Sichtbarkeit', async () => {
-    const c = await t.req('POST', '/api/posts', { cookie: anna, body: post({ title: 'Geheimer Entwurf', published: false }) });
-    assert.equal(c.json.published, false);
-    assert.equal((await t.req('GET', `/api/posts/${c.json.slug}`)).status, 404);
-    assert.equal((await t.req('GET', `/api/posts/${c.json.slug}`, { cookie: ben })).status, 404);
-    assert.equal((await t.req('GET', `/api/posts/${c.json.slug}`, { cookie: anna })).status, 200);
-    const list = await t.req('GET', '/api/posts');
-    assert.ok(!list.json.posts.some((p) => p.slug === c.json.slug));
-    const mine = await t.req('GET', '/api/my/posts', { cookie: anna });
-    assert.ok(mine.json.some((p) => p.slug === c.json.slug && p.published === false));
-    const theirs = await t.req('GET', '/api/my/posts', { cookie: ben });
-    assert.ok(!theirs.json.some((p) => p.slug === c.json.slug));
-    const search = await t.req('GET', '/api/posts?q=geheimer');
-    assert.equal(search.json.total, 0);
+  test('Admin darf fremde Beiträge ändern und löschen, ohne Token', async () => {
+    const c = await t.schreibe({ title: 'Zu moderieren' });
+    const admin = (await t.login()).cookie;
+    const up = await t.req('PUT', `/api/posts/${c.id}`, { cookie: admin, body: post({ title: 'Zu moderieren', body: 'Bereinigt' }) });
+    assert.equal(up.status, 200);
+    assert.equal(up.json.body, 'Bereinigt');
+    assert.equal((await t.req('DELETE', `/api/posts/${c.id}`, { cookie: admin })).status, 204);
+    assert.equal((await t.req('GET', `/api/posts/${c.slug}`)).status, 404);
+  });
+
+  test('Admin darf auch Altbeiträge ohne Token ändern, Token-Besitz ohne Hash nützt nichts', async () => {
+    const c = await t.schreibe({ title: 'Altbeitrag' });
+    t.server.db.prepare('UPDATE posts SET edit_token_hash = NULL WHERE id = ?').run(c.id);
+    assert.equal((await t.req('PUT', `/api/posts/${c.id}`, { headers: token(c.editToken), body: post() })).status, 403);
+    assert.equal((await t.req('PUT', `/api/posts/${c.id}`, { headers: token(''), body: post() })).status, 403);
+    const admin = (await t.login()).cookie;
+    assert.equal((await t.req('DELETE', `/api/posts/${c.id}`, { cookie: admin })).status, 204);
+  });
+
+  test('Entwürfe und /api/my/posts gibt es nicht mehr', async () => {
+    const c = await t.req('POST', '/api/posts', { body: { ...post({ title: 'Kein Entwurf' }), published: false } });
+    assert.equal(c.status, 201);
+    assert.equal((await t.req('GET', `/api/posts/${c.json.slug}`)).status, 200);
+    assert.equal((await t.req('GET', '/api/my/posts')).status, 404);
+  });
+});
+
+describe('Alt-Slug-Weiterleitung', () => {
+  let t;
+  before(async () => (t = await startInstance()));
+  after(() => t.close());
+
+  test('Umbenennen: alter Slug liefert { redirectTo } mit 200, neuer den Beitrag', async () => {
+    const c = await t.schreibe({ title: 'Alter Titel' });
+    const up = await t.req('PUT', `/api/posts/${c.id}`, { headers: token(c.editToken), body: post({ title: 'Neuer Titel' }) });
+    assert.equal(up.json.slug, 'neuer-titel');
+    const alt = await t.req('GET', '/api/posts/alter-titel');
+    assert.equal(alt.status, 200);
+    assert.deepEqual(alt.json, { redirectTo: 'neuer-titel' });
+    assert.equal((await t.req('GET', '/api/posts/neuer-titel')).json.id, c.id);
+  });
+
+  test('mehrfaches Umbenennen: alle alten Slugs zeigen auf den aktuellen, Zurückbenennen räumt auf', async () => {
+    const c = await t.schreibe({ title: 'Eins' });
+    for (const titel of ['Zwei', 'Drei']) await t.req('PUT', `/api/posts/${c.id}`, { headers: token(c.editToken), body: post({ title: titel }) });
+    assert.deepEqual((await t.req('GET', '/api/posts/eins')).json, { redirectTo: 'drei' });
+    assert.deepEqual((await t.req('GET', '/api/posts/zwei')).json, { redirectTo: 'drei' });
+    await t.req('PUT', `/api/posts/${c.id}`, { headers: token(c.editToken), body: post({ title: 'Eins' }) });
+    assert.equal((await t.req('GET', '/api/posts/eins')).json.id, c.id);
+    assert.deepEqual((await t.req('GET', '/api/posts/drei')).json, { redirectTo: 'eins' });
+  });
+
+  test('ein alter Slug gehört weiter dem alten Beitrag, auch wenn ein neuer Beitrag den Titel nimmt', async () => {
+    const c = await t.schreibe({ title: 'Reserviert' });
+    await t.req('PUT', `/api/posts/${c.id}`, { headers: token(c.editToken), body: post({ title: 'Umgezogen' }) });
+    const neu = await t.schreibe({ title: 'Reserviert' });
+    assert.equal(neu.slug, 'reserviert-2');
+    assert.deepEqual((await t.req('GET', '/api/posts/reserviert')).json, { redirectTo: 'umgezogen' });
+  });
+
+  test('Gelöscht: alter Slug ist 404; Titel gleich: kein Redirect-Eintrag', async () => {
+    const c = await t.schreibe({ title: 'Wird gelöscht' });
+    await t.req('PUT', `/api/posts/${c.id}`, { headers: token(c.editToken), body: post({ title: 'Wird gelöscht 2' }) });
+    await t.req('DELETE', `/api/posts/${c.id}`, { headers: token(c.editToken) });
+    assert.equal((await t.req('GET', '/api/posts/wird-geloescht')).status, 404);
+    const d = await t.schreibe({ title: 'Bleibt' });
+    await t.req('PUT', `/api/posts/${d.id}`, { headers: token(d.editToken), body: post({ title: 'Bleibt', body: 'anderer Text' }) });
+    assert.equal(t.server.db.prepare('SELECT COUNT(*) AS n FROM slug_redirects WHERE post_id = ?').get(d.id).n, 0);
+  });
+});
+
+describe('Rate-Limits', () => {
+  test('Beiträge: das elfte pro Stunde und IP wird abgewiesen (Standard 10)', async () => {
+    const t = await startInstance({ app: { postsMaxPerHour: undefined } });
+    try {
+      for (let i = 0; i < 10; i++) assert.equal((await t.req('POST', '/api/posts', { body: post({ title: `Nr ${i}` }) })).status, 201);
+      const r = await t.req('POST', '/api/posts', { body: post({ title: 'Zu viel' }) });
+      assert.equal(r.status, 429);
+      assert.match(r.json.error, /Beiträge/);
+      assert.ok(Number(r.headers.get('retry-after')) >= 1);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test('Limits sind per Option einstellbar; Uploads haben ein eigenes Limit; Lesen ist frei', async () => {
+    const t = await startInstance({ app: { postsMaxPerHour: 2, uploadsMaxPerHour: 1 } });
+    try {
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 201);
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 201);
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 429);
+      const up = () => t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } });
+      assert.equal((await up()).status, 201);
+      const zwei = await up();
+      assert.equal(zwei.status, 429);
+      assert.match(zwei.json.error, /Bilder/);
+      assert.equal((await t.req('GET', '/api/posts')).status, 200);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test('Das Fenster läuft ab: danach geht es wieder', async () => {
+    const t = await startInstance({ app: { postsMaxPerHour: 1, rateWindowMs: 300 } });
+    try {
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 201);
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 429);
+      await new Promise((r) => setTimeout(r, 400));
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 201);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test('Standard für Uploads: 30 pro Stunde', async () => {
+    const t = await startInstance({ app: { uploadsMaxPerHour: undefined } });
+    try {
+      for (let i = 0; i < 30; i++) assert.equal((await t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } })).status, 201, `Upload ${i}`);
+      assert.equal((await t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } })).status, 429);
+    } finally {
+      await t.close();
+    }
   });
 });
 
 describe('Suche, Tags, Paginierung', () => {
-  let t, anna;
+  let t;
   before(async () => {
     t = await startInstance();
-    anna = (await t.login('anna')).cookie;
     for (let i = 1; i <= 25; i++) {
       const r = await t.req('POST', '/api/posts', {
-        cookie: anna,
         body: post({ title: `Beitrag ${i}`, body: i % 5 === 0 ? 'Es geht um Katzen und 100% Spaß_' : 'Allgemeiner Text', tags: i % 2 ? ['ungerade'] : ['gerade', 'WG'] }),
       });
       assert.equal(r.status, 201);
@@ -252,20 +416,17 @@ describe('Suche, Tags, Paginierung', () => {
 });
 
 describe('Uploads', () => {
-  let t, anna;
-  before(async () => {
-    t = await startInstance();
-    anna = (await t.login('anna')).cookie;
-  });
+  let t;
+  before(async () => (t = await startInstance()));
   after(() => t.close());
+  const png = (extra = {}) => t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' }, ...extra });
 
-  test('ohne Login 401', async () => {
-    const r = await t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } });
-    assert.equal(r.status, 401);
+  test('ohne Anmeldung erlaubt (auch ohne Beitrag)', async () => {
+    assert.equal((await png()).status, 201);
   });
 
   test('gültiges PNG: url, Auslieferung mit Content-Type', async () => {
-    const r = await t.req('POST', '/api/uploads', { cookie: anna, raw: PNG, headers: { 'content-type': 'image/png' } });
+    const r = await png();
     assert.equal(r.status, 201);
     assert.match(r.json.url, /^\/uploads\/[a-f0-9]{32}\.png$/);
     const get = await fetch(t.base + r.json.url);
@@ -273,32 +434,61 @@ describe('Uploads', () => {
     assert.equal(get.headers.get('content-type'), 'image/png');
     assert.match(get.headers.get('cache-control'), /max-age/);
     assert.deepEqual(Buffer.from(await get.arrayBuffer()), PNG);
-    const r2 = await t.req('POST', '/api/uploads', { cookie: anna, raw: PNG, headers: { 'content-type': 'image/png' } });
+    const r2 = await png();
     assert.notEqual(r.json.url, r2.json.url);
   });
 
   test('gefälschter Typ: HTML als PNG deklariert 400, PNG als JPEG deklariert 400', async () => {
-    const a = await t.req('POST', '/api/uploads', { cookie: anna, raw: '<script>alert(1)</script>', headers: { 'content-type': 'image/png' } });
+    const a = await t.req('POST', '/api/uploads', { raw: '<script>alert(1)</script>', headers: { 'content-type': 'image/png' } });
     assert.equal(a.status, 400);
-    const b = await t.req('POST', '/api/uploads', { cookie: anna, raw: PNG, headers: { 'content-type': 'image/jpeg' } });
+    const b = await t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/jpeg' } });
     assert.equal(b.status, 400);
   });
 
   test('nicht erlaubter Content-Type: 415, leer: 400', async () => {
-    const a = await t.req('POST', '/api/uploads', { cookie: anna, raw: 'x', headers: { 'content-type': 'image/svg+xml' } });
+    const a = await t.req('POST', '/api/uploads', { raw: 'x', headers: { 'content-type': 'image/svg+xml' } });
     assert.equal(a.status, 415);
-    const b = await t.req('POST', '/api/uploads', { cookie: anna, raw: '', headers: { 'content-type': 'image/png' } });
+    const b = await t.req('POST', '/api/uploads', { raw: '', headers: { 'content-type': 'image/png' } });
     assert.equal(b.status, 400);
   });
 
   test('über 5 MB: 413', async () => {
     const big = Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]);
-    const r = await t.req('POST', '/api/uploads', { cookie: anna, raw: big, headers: { 'content-type': 'image/png' } });
+    const r = await t.req('POST', '/api/uploads', { raw: big, headers: { 'content-type': 'image/png' } });
     assert.equal(r.status, 413);
   });
 
   test('unbekannte oder ungültige Upload-Pfade: 404', async () => {
     assert.equal((await t.req('GET', '/uploads/' + 'a'.repeat(32) + '.png')).status, 404);
     assert.equal((await t.rawGet('/uploads/..%2Fsecret')).status, 404);
+  });
+});
+
+describe('Obergrenze für den Upload-Ordner', () => {
+  test('ist die Gesamtgröße erreicht, antwortet der Server mit 507', async () => {
+    const t = await startInstance({ app: { uploadDirMaxBytes: PNG.length * 2 + 10 } });
+    try {
+      const up = () => t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } });
+      assert.equal((await up()).status, 201);
+      assert.equal((await up()).status, 201);
+      const r = await up();
+      assert.equal(r.status, 507);
+      assert.match(r.json.error, /Speicher/);
+      // Beiträge ohne Bild gehen weiter
+      assert.equal((await t.req('POST', '/api/posts', { body: post() })).status, 201);
+    } finally {
+      await t.close();
+    }
+  });
+
+  test('knappe Obergrenze: das zweite Bild passt nicht mehr', async () => {
+    const t = await startInstance({ app: { uploadDirMaxBytes: PNG.length + 10 } });
+    try {
+      const up = () => t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } });
+      assert.equal((await up()).status, 201);
+      assert.equal((await up()).status, 507);
+    } finally {
+      await t.close();
+    }
   });
 });

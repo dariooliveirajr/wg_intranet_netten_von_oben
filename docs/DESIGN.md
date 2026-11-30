@@ -5,14 +5,15 @@ Es enthält eine Startseite, einen Blog und eine Übersicht weiterer Apps der WG
 
 ## Ziele
 - Erreichbar im WLAN über `http://<server>:8080` (optional per lokalem DNS-Namen).
-- Blog, in dem alle Bewohner:innen Beiträge schreiben können (Markdown, Bilder).
+- Blog, in dem alle im WLAN, auch Gäste, ohne Konto Beiträge schreiben können (Markdown, Bilder), sofort veröffentlicht (ADR 0009).
+- Moderation per gemeinsamem Passwort (`WG_ADMIN_PASSWORD`), um Unerwünschtes zu löschen.
 - Platz für weitere Apps: Die Startseite liest eine Liste aus `apps.json`.
 - Optik und Haltung der WG: Graffiti-Gemälde als Vorlage, deutsch, antifaschistisch, queerfreundlich, gegen Krieg und Polizeigewalt.
 - Wenig Betriebsaufwand: ein Prozess, eine SQLite-Datei, ein Upload-Ordner.
 
 ## Nicht-Ziele
 - Kein Zugriff aus dem Internet (kein TLS, kein Reverse-Proxy im Lieferumfang).
-- Keine Kommentare und keine öffentliche Registrierung in Version 0.1.
+- Keine Kommentare, keine Nutzerkonten, keine Entwürfe und keine Vorab-Prüfung von Beiträgen.
 
 ## Architektur
 ```
@@ -20,7 +21,7 @@ Browser (WLAN)
    │  HTTP
    ▼
 Node-Prozess (server/index.js)
-   ├─ /api/*        JSON-API (Beiträge, Login, Upload, Apps)
+   ├─ /api/*        JSON-API (Beiträge, Moderation, Upload, Apps)
    ├─ /uploads/*    hochgeladene Bilder (data/uploads)
    └─ /*            React-SPA aus web/dist (Fallback auf index.html)
         │
@@ -39,39 +40,42 @@ Node-Prozess (server/index.js)
 | `e2e/` | Browser-Tests (Chrome über playwright-core) |
 | `docs/adr/` | Architekturentscheidungen |
 
-## API-Vertrag (Version 0.1)
-Alle Antworten sind JSON. Fehler: `{ "error": "<Kurztext auf Deutsch>" }` mit passendem Status.
+## API-Vertrag (Version 0.2, ADR 0009)
+Alle Antworten sind JSON. Fehler: `{ "error": "<Kurztext auf Deutsch>" }` mit passendem Status. Rate-Limit-Fehler haben Status 429 und den Header `Retry-After`.
 
-| Methode und Pfad | Auth | Beschreibung |
+| Methode und Pfad | Berechtigung | Beschreibung |
 |---|---|---|
-| `GET /api/health` | nein | `{ "ok": true }` |
-| `GET /api/apps` | nein | Inhalt von `apps.json`: `[{ "name", "description", "url", "icon" }]` |
-| `GET /api/posts?page=1&q=&tag=` | nein | `{ "posts": [PostSummary], "total": n, "page": n, "pageSize": 10 }`, nur veröffentlichte |
-| `GET /api/posts/:slug` | nein | `Post` (veröffentlicht); Autor:innen sehen auch eigene Entwürfe |
-| `POST /api/posts` | ja | Body `{ title, body, tags[], coverImage?, published }` → `Post` (201) |
-| `PUT /api/posts/:id` | ja (Autor:in) | wie POST → `Post` |
-| `DELETE /api/posts/:id` | ja (Autor:in) | 204 |
-| `GET /api/my/posts` | ja | eigene Beiträge inklusive Entwürfen, als `PostSummary[]` |
-| `POST /api/auth/login` | nein | `{ name, password }` → `{ user }` und Cookie `wg_session` |
-| `POST /api/auth/logout` | ja | 204 |
-| `GET /api/auth/me` | nein | `{ user: {id,name} \| null }` |
-| `POST /api/uploads` | ja | Rohdaten (`image/jpeg`, `image/png`, `image/webp`, `image/gif`), max. 5 MB → `{ url }` |
+| `GET /api/health` | keine | `{ "ok": true }` |
+| `GET /api/apps` | keine | Inhalt von `apps.json`: `[{ "name", "description", "url", "icon" }]` |
+| `GET /api/posts?page=1&q=&tag=` | keine | `{ "posts": [PostSummary], "total": n, "page": n, "pageSize": 10 }`, nur veröffentlichte |
+| `GET /api/posts/:slug` | keine | `Post` (ohne `editToken` und Hash). Für einen alten Slug: `{ "redirectTo": "<neuer-slug>" }` mit Status 200 |
+| `POST /api/posts` | keine, Limit pro IP (Standard 10/Stunde) | Body `{ authorName (1 bis 40 Zeichen), title, body, tags[], coverImage? }` → `Post` plus einmalig `editToken` (201) |
+| `PUT /api/posts/:id` | Header `X-Edit-Token` oder Moderations-Sitzung, sonst 403 | wie POST (ohne Token in der Antwort) → `Post` |
+| `DELETE /api/posts/:id` | wie PUT | 204 |
+| `POST /api/auth/login` | keine | `{ password }` → `{ admin: true }` und Cookie `wg_session`; 404, wenn `WG_ADMIN_PASSWORD` fehlt; 429 nach zu vielen Fehlversuchen |
+| `POST /api/auth/logout` | keine | 204, Cookie gelöscht |
+| `GET /api/auth/me` | keine | `{ "admin": bool, "moderation": bool }` (`moderation`: ist Moderation eingerichtet) |
+| `POST /api/uploads` | keine, Limit pro IP (Standard 30/Stunde) | Rohdaten (`image/jpeg`, `image/png`, `image/webp`, `image/gif`), max. 5 MB → `{ url }`; 507, wenn der Upload-Ordner voll ist (Standard 500 MB) |
 
-`PostSummary`: `{ id, slug, title, excerpt, author, tags, coverImage, published, createdAt, updatedAt }`
+`PostSummary`: `{ id, slug, title, excerpt, author, tags, coverImage, createdAt, updatedAt }`
 `Post`: `PostSummary` plus `body` (Markdown, wird im Browser ohne rohes HTML gerendert).
 
-## Datenmodell (SQLite)
-- `users(id, name UNIQUE, password_hash, created_at)`
-- `posts(id, slug UNIQUE, title, body, excerpt, cover_image, published, author_id, created_at, updated_at)`
-- `tags(id, name UNIQUE)` und `post_tags(post_id, tag_id)`
+Einstellbar per `createApp`-Optionen (und teils per Umgebung, siehe BETRIEB.md): `adminPassword`, `postsMaxPerHour`, `uploadsMaxPerHour`, `rateWindowMs`, `uploadDirMaxBytes`, `loginMaxAttempts`, `loginWindowMs`.
+
+## Datenmodell (SQLite, `user_version` 2)
+- `posts(id, slug UNIQUE, title, body, excerpt, cover_image, published, author_name, edit_token_hash, created_at, updated_at)`. `published` ist nur noch intern: Entwürfe aus dem alten Schema bleiben unsichtbar, neue Beiträge sind immer veröffentlicht. `edit_token_hash` (SHA-256, hex) ist bei Altbeiträgen leer, sie sind nur per Moderation änderbar.
+- `slug_redirects(old_slug PRIMARY KEY, post_id)`: alte Slugs umbenannter Beiträge.
+- `tags(id, name UNIQUE)` und `post_tags(post_id, tag_id)`.
+- Die Tabelle `users` gibt es nicht mehr; die Migration übernimmt den bisherigen Autornamen, sonst „Unbekannt“.
 
 ## Sicherheit
-- Passwörter mit `scrypt` und Salt; Sitzungen als signierte Cookies (HMAC, Secret in `data/secret`), `HttpOnly`, `SameSite=Lax`.
+- Kein Konto: Wer einen Beitrag schreibt, bekommt einmalig einen Bearbeitungstoken (32 Zufallsbytes, base64url). Gespeichert wird nur der SHA-256-Hash; der Vergleich ist zeitkonstant. Der Browser hält den Token im `localStorage`, der Link `/beitrag/<slug>#bearbeiten=<token>` überträgt ihn (das Fragment geht nie an den Server).
+- Moderation: ein gemeinsames Passwort aus `WG_ADMIN_PASSWORD`; Sitzung als signiertes Cookie (HMAC, Secret in `data/secret`, zusätzlich vom Passwort abhängig), `HttpOnly`, `SameSite=Lax`, 14 Tage. Ohne die Variable ist Moderation aus.
+- Missbrauchsschutz: Rate-Limit pro IP für Beiträge und Uploads, Login-Fehlversuche pro IP begrenzt, Obergrenze für den Upload-Ordner. Hinter einem Proxy oder NAT sehen alle dieselbe IP; die Limits gelten dann gemeinsam.
 - Schreibende Endpunkte verlangen `Content-Type: application/json` bzw. ein Bild-MIME; das schützt zusätzlich vor einfachem CSRF.
-- Markdown wird nie als HTML eingefügt, daher kein XSS über Beiträge.
+- Markdown, Titel und Autorname werden nie als HTML eingefügt, daher kein XSS.
 - Upload: Typ per Magic Bytes geprüft, Dateiname zufällig, Größe begrenzt.
-- Login-Versuche pro IP begrenzt.
-- Konten werden nur per `npm run user:add` angelegt (kein offenes Registrieren im WLAN).
+- Offenes Risiko: Jede Person im WLAN kann posten (Spam, Beleidigungen). Es gibt nur Nachmoderation.
 
 ## Design-System (aus dem Gemälde)
 Quelle: `assets/wg-bild.jpg`: roter OSB-Hintergrund, türkise Spraybuchstaben mit dunklerem Verlauf, dicke schwarze Kontur, weiße Außenkontur, wackelige Kanten.
@@ -103,5 +107,5 @@ Alle Texte deutsch. Startseite mit Haltungs-Sektion: gegen Faschismus, Krieg und
 - Reihenfolge: Plan → Entwicklung auf Branches → Tests → Review → Merge.
 
 ## Roadmap
-1. 0.1: Startseite, Blog, Login, Editor, Upload, Apps-Liste, Deployment.
+1. 0.1: Startseite, Blog, Editor, Upload, Apps-Liste, Deployment. 0.2: Posten ohne Konten, Moderation per Passwort.
 2. Später: Kommentare, Putzplan, Einkaufsliste, Kalender als eigene Apps hinter der Apps-Liste.

@@ -8,6 +8,8 @@ import { createRouter, HttpError, sendJson } from './router.js';
 import { registerPosts } from './posts.js';
 import { registerUploads } from './uploads.js';
 import { createStatic } from './static.js';
+import { createLimiter } from './limiter.js';
+import { DIR_LIMIT_STANDARD } from './uploads.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,13 +25,28 @@ export function createApp({
   dataDir = './data',
   webDir = join(ROOT, 'web', 'dist'),
   appsFile = join(ROOT, 'apps.json'),
-  loginMaxAttempts,
-  loginWindowMs,
+  adminPassword = process.env.WG_ADMIN_PASSWORD,
+  loginMaxAttempts = 10,
+  loginWindowMs = 15 * 60 * 1000,
+  postsMaxPerHour = 10,
+  uploadsMaxPerHour = 30,
+  rateWindowMs = 60 * 60 * 1000,
+  uploadDirMaxBytes = DIR_LIMIT_STANDARD,
 } = {}) {
   dataDir = resolve(dataDir);
   mkdirSync(dataDir, { recursive: true });
   const db = openDb(dataDir);
-  const auth = createAuth({ db, dataDir, loginMaxAttempts, loginWindowMs });
+  const auth = createAuth({ dataDir, adminPassword, loginMaxAttempts, loginWindowMs });
+  const postLimiter = createLimiter({
+    max: postsMaxPerHour,
+    windowMs: rateWindowMs,
+    message: 'Du hast gerade sehr viele Beiträge geschrieben. Bitte warte etwas und versuch es später noch einmal.',
+  });
+  const uploadLimiter = createLimiter({
+    max: uploadsMaxPerHour,
+    windowMs: rateWindowMs,
+    message: 'Du hast gerade sehr viele Bilder hochgeladen. Bitte warte etwas und versuch es später noch einmal.',
+  });
   const router = createRouter();
 
   router.add('GET', '/api/health', (ctx) => sendJson(ctx.res, 200, { ok: true }));
@@ -44,23 +61,25 @@ export function createApp({
     sendJson(ctx.res, 200, apps);
   });
   auth.register(router);
-  registerPosts(router, { db, auth });
-  const uploads = registerUploads(router, { auth, dataDir });
+  registerPosts(router, { db, postLimiter });
+  const uploads = registerUploads(router, { dataDir, uploadLimiter, dirMaxBytes: uploadDirMaxBytes });
   const serveStatic = createStatic(webDir);
 
   const server = http.createServer(async (req, res) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     try {
       const url = new URL(req.url, 'http://localhost');
-      const ctx = { req, res, url, params: {}, user: null };
+      const ctx = { req, res, url, params: {}, admin: false };
       const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
       if (isApi) {
         const m = router.match(req.method, url.pathname);
         if (!m) throw new HttpError(404, 'Nicht gefunden.');
         if (m.methodNotAllowed) throw new HttpError(405, 'Methode nicht erlaubt.');
-        ctx.user = auth.userFromRequest(req);
+        ctx.admin = auth.adminFromRequest(req);
         ctx.params = m.params;
         await m.handler(ctx);
+        // Nicht gelesenen Anfrage-Body verwerfen, sonst bricht der Browser die Anfrage trotz Antwort ab.
+        if (!req.readableEnded) req.resume();
         return;
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Methode nicht erlaubt.');
@@ -70,12 +89,13 @@ export function createApp({
       }
       serveStatic(ctx);
     } catch (err) {
+      if (!req.readableEnded) req.resume();
       if (res.headersSent) {
         res.destroy();
         return;
       }
       if (err instanceof HttpError) {
-        sendJson(res, err.status, { error: err.message });
+        sendJson(res, err.status, { error: err.message }, err.headers);
       } else {
         console.error(err);
         sendJson(res, 500, { error: 'Interner Fehler.' });

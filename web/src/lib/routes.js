@@ -3,10 +3,9 @@ export const ROUTEN = [
   { name: 'start', muster: '/' },
   { name: 'blog', muster: '/blog' },
   { name: 'beitrag', muster: '/blog/:slug' },
-  { name: 'login', muster: '/login' },
-  { name: 'meine', muster: '/meine-beitraege' },
+  { name: 'beitrag', muster: '/beitrag/:slug' }, // Bearbeitungslink: /beitrag/<slug>#bearbeiten=<token>
   { name: 'editor-neu', muster: '/editor' },
-  { name: 'editor', muster: '/editor/:id' },
+  { name: 'editor', muster: '/editor/:slug' },
 ];
 
 function teile(pfad) {

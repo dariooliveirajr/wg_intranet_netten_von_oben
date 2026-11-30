@@ -7,10 +7,12 @@ Stack: Node 22 und React 19, SQLite, esbuild. Design und Hintergründe: [docs/DE
 ```bash
 npm install
 npm run build
-npm run user:add -- <name>     # fragt nach dem Passwort
 npm start                      # http://<server>:8080
 ```
+Es gibt keine Konten: Alle im WLAN können ohne Anmeldung Beiträge schreiben (ADR 0009).
+
 Konfiguration per Umgebung: `PORT` (8080), `HOST` (0.0.0.0), `DATA_DIR` (./data).
+Optional: `WG_ADMIN_PASSWORD` schaltet die Moderation ein (gemeinsames Passwort, Link „Moderation“ im Footer; ohne die Variable ist sie aus). Limits: `WG_POSTS_PRO_STUNDE` (10), `WG_UPLOADS_PRO_STUNDE` (30), `WG_UPLOAD_MAX_MB` (500).
 
 ## Entwickeln
 ```bash

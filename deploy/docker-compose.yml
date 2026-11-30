@@ -15,6 +15,14 @@ services:
       - "8080:8080"
     environment:
       DATA_DIR: /data
+      # Moderation einschalten (gemeinsames Passwort, Link "Moderation" im Footer).
+      # Ohne Wert ist sie aus. Besser in deploy/.env oder per Shell setzen:
+      #   WG_ADMIN_PASSWORD='...' docker compose -f deploy/docker-compose.yml up -d
+      WG_ADMIN_PASSWORD: ${WG_ADMIN_PASSWORD:-}
+      # Optionale Limits pro IP und Stunde sowie Upload-Ordner in MB:
+      # WG_POSTS_PRO_STUNDE: 10
+      # WG_UPLOADS_PRO_STUNDE: 30
+      # WG_UPLOAD_MAX_MB: 500
     volumes:
       - wg-daten:/data
       # Neue Apps ohne Neubau eintragen: apps.json bearbeiten, kein Neustart nötig.

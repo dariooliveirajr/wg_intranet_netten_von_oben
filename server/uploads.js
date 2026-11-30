@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, writeFileSync, createReadStream, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, createReadStream, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { HttpError, contentType, readBody, sendJson } from './router.js';
+import { clientIp } from './limiter.js';
 
 export const UPLOAD_LIMIT = 5 * 1024 * 1024;
+export const DIR_LIMIT_STANDARD = 500 * 1024 * 1024;
 
 const TYPES = {
   'image/jpeg': 'jpg',
@@ -30,24 +32,41 @@ export function sniffImage(buf) {
   return null;
 }
 
-export function registerUploads(router, { auth, dataDir }) {
+function dirSize(dir) {
+  let sum = 0;
+  for (const f of readdirSync(dir)) {
+    try {
+      sum += statSync(join(dir, f)).size;
+    } catch {
+      // Datei verschwunden: ignorieren
+    }
+  }
+  return sum;
+}
+
+export function registerUploads(router, { dataDir, uploadLimiter, dirMaxBytes = DIR_LIMIT_STANDARD }) {
   const dir = join(dataDir, 'uploads');
   mkdirSync(dir, { recursive: true });
+  let belegt = dirSize(dir);
+  const voll = () => new HttpError(507, 'Der Speicher für Bilder ist voll. Sag bitte in der WG Bescheid, damit aufgeräumt wird.');
 
   router.add('POST', '/api/uploads', async (ctx) => {
-    auth.requireUser(ctx);
+    uploadLimiter.hit(clientIp(ctx.req));
     const declared = contentType(ctx.req);
     if (!TYPES[declared]) {
       throw new HttpError(415, 'Nur JPEG, PNG, WebP und GIF sind erlaubt.');
     }
+    if (belegt >= dirMaxBytes) throw voll();
     const buf = await readBody(ctx.req, UPLOAD_LIMIT);
     if (buf.length === 0) throw new HttpError(400, 'Die Datei ist leer.');
     const real = sniffImage(buf);
     if (!real || real !== declared) {
       throw new HttpError(400, 'Der Dateiinhalt passt nicht zum angegebenen Bildtyp.');
     }
+    if (belegt + buf.length > dirMaxBytes) throw voll();
     const name = `${randomBytes(16).toString('hex')}.${TYPES[real]}`;
     writeFileSync(join(dir, name), buf, { flag: 'wx' });
+    belegt += buf.length;
     sendJson(ctx.res, 201, { url: `/uploads/${name}` });
   });
 
