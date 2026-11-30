@@ -1,0 +1,96 @@
+/* Design-Tokens „Die Netten von Oben“ – Quelle: assets/wg-bild.jpg, docs/DESIGN.md */
+:root {
+  /* Farben aus dem Gemälde */
+  --rot: #A8202B;
+  --rot-dunkel: #6E1219;
+  --tuerkis: #5FA9A6;
+  --tuerkis-hell: #9BCFC9;
+  --tuerkis-tief: #2B7A7D;
+  --tuerkis-dunkel: #1D5C5F; /* Links/Text auf Creme, Kontrast >= 6:1 */
+  --schwarz: #0F0F0F;
+  --creme: #F4ECDC;
+  --osb: #D1A765;
+
+  /* Semantische Farben (dunkle Variante = Standard, passend zum roten Gemälde) */
+  --bg: var(--rot-dunkel);
+  --flaeche: var(--creme);       /* Karten, Papier */
+  --text: var(--creme);          /* Text direkt auf dem Grund */
+  --text-auf-flaeche: var(--schwarz);
+  --link: var(--tuerkis-hell);
+  --link-hover: var(--creme);
+  --link-auf-flaeche: var(--tuerkis-dunkel);
+  --akzent: var(--tuerkis);
+  --kontur: var(--schwarz);
+  --aussenrand: var(--creme);
+  --fokus: #FFD84D;              /* gelb: auf Rot, Türkis, Creme und Schwarz sichtbar */
+  --fehler: #8E0F1B;
+
+  /* Konturdicken */
+  --kontur-dick: 4px;
+  --kontur-mittel: 3px;
+  --kontur-duenn: 2px;
+  --aussenrand-dick: 5px;
+
+  /* Radien: bewusst keine Rundungen */
+  --radius: 0;
+
+  /* Schatten: harte Versätze statt weicher Blur */
+  --schatten-klein: 3px 3px 0 var(--schwarz);
+  --schatten: 6px 6px 0 var(--schwarz);
+  --schatten-gross: 10px 10px 0 var(--schwarz);
+  --schatten-rot: 6px 6px 0 var(--rot-dunkel);
+
+  /* Abstände */
+  --abstand-1: 0.25rem;
+  --abstand-2: 0.5rem;
+  --abstand-3: 0.75rem;
+  --abstand-4: 1rem;
+  --abstand-5: 1.5rem;
+  --abstand-6: 2rem;
+  --abstand-7: 3rem;
+  --abstand-8: 4.5rem;
+  --container: 70rem;
+  --container-text: 42rem;
+
+  /* Schrift */
+  --font-graffiti: "Archivo Black", "Arial Black", "Impact", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Source Sans 3", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-lesen: Georgia, "Gelasio", "Iowan Old Style", "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --schrift-klein: 0.875rem;
+  --schrift-normal: 1.0625rem;
+  --schrift-gross: 1.25rem;
+  --schrift-h3: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem);
+  --schrift-h2: clamp(1.8rem, 1.3rem + 2vw, 2.8rem);
+  --schrift-h1: clamp(2.4rem, 1.4rem + 4.5vw, 4.8rem);
+
+  /* Neigung der Karten und Sticker */
+  --neigung-links: -1.4deg;
+  --neigung-rechts: 1.1deg;
+
+  /* Texturen als Inline-SVG (feTurbulence), keine externen Dateien */
+  --textur-osb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .07' numOctaves='3' seed='11' result='a'/%3E%3CfeColorMatrix in='a' values='0 0 0 0 .1 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 -.28'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .02' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .55 0 0 0 0 .4 0 0 0 .7 -.38'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)'/%3E%3Crect width='420' height='420' filter='url(%23g)'/%3E%3C/svg%3E");
+  --textur-papier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)'/%3E%3C/svg%3E");
+}
+
+/* Hell-Variante: Creme als Grund. Aktiv per [data-theme="hell"] oder automatisch bei hellem System. */
+:root[data-theme="hell"] {
+  --bg: var(--creme);
+  --text: var(--schwarz);
+  --flaeche: #FFFBF1;
+  --link: var(--tuerkis-dunkel);
+  --link-hover: var(--rot);
+  --aussenrand: var(--creme);
+  --schatten-rot: 6px 6px 0 var(--rot);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dunkel"]) {
+    --bg: var(--creme);
+    --text: var(--schwarz);
+    --flaeche: #FFFBF1;
+    --link: var(--tuerkis-dunkel);
+    --link-hover: var(--rot);
+    --schatten-rot: 6px 6px 0 var(--rot);
+  }
+}
