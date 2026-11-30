@@ -1,5 +1,5 @@
 # 0004: Konten nur per CLI, Sitzungen als signierte Cookies
-Status: angenommen
+Status: ersetzt durch [0009](0009-offenes-posten-ohne-konten.md)
 
 ## Kontext
 Das WLAN ist privat, aber Gäste können beitreten. Lesen soll jede:r im WLAN können, Schreiben nur Bewohner:innen.
