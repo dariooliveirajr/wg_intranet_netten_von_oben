@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">
+<title id="t">Die Netten von Oben</title>
+<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BCFC9"/><stop offset=".5" stop-color="#5FA9A6"/><stop offset="1" stop-color="#2B7A7D"/></linearGradient>
+<filter id="w2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></defs>
+<rect width="256" height="256" fill="#A8202B"/>
+<g filter="url(#w2)" stroke-linejoin="round">
+<g fill="#F4ECDC" stroke="#F4ECDC" stroke-width="26"><path d="M40 100 L128 30 L216 100 Z"/><path transform="translate(128.0 236.5) rotate(0.2) scale(0.967 0.967) translate(-73.3 0)" d="M96.2 0 47.1 -56.8V0H12.6V-117H45.4L94.5 -59.3V-117H129V0Z"/></g>
+<g fill="#0F0F0F" stroke="#0F0F0F" stroke-width="15"><path d="M40 100 L128 30 L216 100 Z"/><path transform="translate(128.0 236.5) rotate(0.2) scale(0.967 0.967) translate(-73.3 0)" d="M96.2 0 47.1 -56.8V0H12.6V-117H45.4L94.5 -59.3V-117H129V0Z"/></g>
+<g fill="url(#v)"><path d="M40 100 L128 30 L216 100 Z"/><path transform="translate(128.0 236.5) rotate(0.2) scale(0.967 0.967) translate(-73.3 0)" d="M96.2 0 47.1 -56.8V0H12.6V-117H45.4L94.5 -59.3V-117H129V0Z"/></g></g></svg>
