@@ -5,8 +5,7 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   min-height: 100vh;
   background-color: var(--bg);
-  background-image: var(--textur-osb);
-  background-blend-mode: multiply;
+  background-image: var(--textur-grund);
   color: var(--text);
   font-family: var(--font-text);
   font-size: var(--schrift-normal);
@@ -25,6 +24,8 @@ h1, h2, h3, h4 {
   letter-spacing: 0.01em;
   text-transform: uppercase;
   text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 h1 { font-size: var(--schrift-h1); }
 h2 { font-size: var(--schrift-h2); }
@@ -34,14 +35,13 @@ h4 { font-size: var(--schrift-gross); }
 /* Graffiti-Überschrift: türkis, schwarze Kontur, cremefarbene Außenkontur */
 .graffiti {
   color: var(--tuerkis);
-  -webkit-text-stroke: 0;
+  letter-spacing: 0.04em;
   paint-order: stroke fill;
-  text-shadow:
-    -3px -3px 0 var(--schwarz), 3px -3px 0 var(--schwarz), -3px 3px 0 var(--schwarz), 3px 3px 0 var(--schwarz),
-    0 -3px 0 var(--schwarz), 0 3px 0 var(--schwarz), -3px 0 0 var(--schwarz), 3px 0 0 var(--schwarz),
-    -6px -6px 0 var(--creme), 6px -6px 0 var(--creme), -6px 6px 0 var(--creme), 6px 6px 0 var(--creme),
-    0 -6px 0 var(--creme), 0 6px 0 var(--creme), -6px 0 0 var(--creme), 6px 0 0 var(--creme),
-    8px 9px 0 var(--schwarz);
+  -webkit-text-stroke: 0.2em var(--schwarz);
+  text-shadow: 0.06em 0.07em 0 var(--schwarz);
+  filter: drop-shadow(0 0 0 var(--creme)) drop-shadow(2px 0 0 var(--creme)) drop-shadow(-2px 0 0 var(--creme)) drop-shadow(0 2px 0 var(--creme)) drop-shadow(0 -2px 0 var(--creme));
+  width: fit-content;
+  max-width: 100%;
 }
 
 a { color: var(--link); text-decoration-thickness: 0.12em; text-underline-offset: 0.2em; }

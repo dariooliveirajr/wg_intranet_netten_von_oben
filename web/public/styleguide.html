@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Styleguide – Die Netten von Oben</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../src/styles/tokens.css">
+<link rel="stylesheet" href="../src/styles/base.css">
+<link rel="stylesheet" href="../src/styles/components.css">
+<style>
+  .farbe { display: grid; gap: .25rem; }
+  .farbe__feld { height: 5rem; border: var(--kontur-mittel) solid var(--schwarz); box-shadow: 0 0 0 3px var(--creme); margin: 3px; }
+  .farbe code { font-family: var(--font-mono); font-size: .8rem; }
+  .abschnitt h2 { margin-bottom: var(--abstand-5); }
+  .zeile { display: flex; flex-wrap: wrap; gap: var(--abstand-5); align-items: center; }
+  .stickers { display: flex; flex-wrap: wrap; gap: var(--abstand-5); }
+  .abschnitt { padding-block: var(--abstand-7); }
+  .hero__inhalt { position: relative; }
+  .hero__sticker { position: absolute; right: 0; top: 0; display: grid; gap: 1.5rem; width: 11rem; }
+  @media (max-width: 900px) { .hero__sticker { display: none; } }
+  .schatten-probe { width: 8rem; height: 5rem; background: var(--creme); border: 3px solid var(--schwarz); color: var(--schwarz); display: grid; place-items: center; font-weight: 700; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+<header class="nav">
+  <div class="container nav__innen">
+    <a class="nav__marke" href="#"><img src="signet.svg" alt=""><span>Die Netten von Oben</span></a>
+    <nav aria-label="Hauptnavigation">
+      <ul class="nav__liste">
+        <li><a class="nav__link" href="#" aria-current="page">Start</a></li>
+        <li><a class="nav__link" href="#">Blog</a></li>
+        <li><a class="nav__link" href="#">Apps</a></li>
+        <li><a class="nav__link" href="#">Anmelden</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt">
+<section class="hero">
+  <div class="container hero__inhalt">
+    <div class="hero__sticker" aria-hidden="true">
+      <img class="sticker-bild" src="stickers/kein-platz-fuer-nazis.svg" alt="">
+      <img class="sticker-bild" src="stickers/alle-menschen-willkommen.svg" alt="">
+    </div>
+    <img class="hero__logo" src="logo-transparent.svg" alt="Die Netten von Oben">
+    <p class="hero__text">Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert. Antifaschistisch, queerfreundlich, gegen Krieg und Polizeigewalt.</p>
+    <div class="zeile">
+      <a class="btn" href="#">Zum Blog</a>
+      <a class="btn btn--sekundaer" href="#">Alle Apps</a>
+    </div>
+  </div>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-farben">
+  <h2 id="h-farben" class="graffiti">Farben</h2>
+  <div class="raster">
+    <div class="farbe"><div class="farbe__feld" style="background:var(--rot)"></div><strong>rot</strong><code>#A8202B</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--rot-dunkel)"></div><strong>rot-dunkel</strong><code>#6E1219</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--tuerkis)"></div><strong>tuerkis</strong><code>#5FA9A6</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--tuerkis-hell)"></div><strong>tuerkis-hell</strong><code>#9BCFC9</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--tuerkis-tief)"></div><strong>tuerkis-tief</strong><code>#2B7A7D</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--tuerkis-dunkel)"></div><strong>tuerkis-dunkel</strong><code>#1D5C5F</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--schwarz)"></div><strong>schwarz</strong><code>#0F0F0F</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--creme)"></div><strong>creme</strong><code>#F4ECDC</code></div>
+    <div class="farbe"><div class="farbe__feld" style="background:var(--osb)"></div><strong>osb</strong><code>#D1A765</code></div>
+  </div>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-typo">
+  <h2 id="h-typo" class="graffiti">Typografie</h2>
+  <div class="raster raster--2">
+    <div class="karte">
+      <h1>Überschrift 1</h1><h2>Überschrift 2</h2><h3>Überschrift 3</h3>
+      <p>Fließtext in der Systemschrift. Gut lesbar auf Creme, <a href="#">mit sichtbarem Link</a> und genug Zeilenabstand für längere Absätze.</p>
+      <p class="karte__meta">Meta-Text: 30. November 2026, von der WG</p>
+    </div>
+    <div class="karte karte--rot">
+      <h3>Schatten und Konturen</h3>
+      <p>Harte Versätze statt weicher Schatten, keine Rundungen.</p>
+      <div class="zeile">
+        <div class="schatten-probe" style="box-shadow:var(--schatten-klein)">klein</div>
+        <div class="schatten-probe" style="box-shadow:var(--schatten)">normal</div>
+        <div class="schatten-probe" style="box-shadow:var(--schatten-gross)">groß</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-btn">
+  <h2 id="h-btn" class="graffiti">Buttons, Sticker, Tags</h2>
+  <div class="zeile" style="margin-bottom:var(--abstand-6)">
+    <button class="btn" type="button">Primär</button>
+    <button class="btn btn--sekundaer" type="button">Sekundär</button>
+    <button class="btn btn--gefahr" type="button">Löschen</button>
+    <button class="btn" type="button" disabled>Gesperrt</button>
+  </div>
+  <div class="zeile" style="margin-bottom:var(--abstand-6)">
+    <span class="sticker">Neu im Haus</span>
+    <span class="sticker sticker--tuerkis sticker--rechts">Putzplan</span>
+    <span class="sticker sticker--rot">Wichtig</span>
+    <span class="sticker sticker--schwarz">Nur WG</span>
+    <span class="sticker sticker--regenbogen sticker--rechts">Alle willkommen</span>
+  </div>
+  <ul class="tag-liste">
+    <li><a class="tag" href="#">Haushalt</a></li>
+    <li><a class="tag tag--creme" href="#">Kochen</a></li>
+    <li><span class="tag tag--rot">Entwurf</span></li>
+    <li><a class="tag" href="#">Politik</a></li>
+  </ul>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-karten">
+  <h2 id="h-karten" class="graffiti">Karten und Raster</h2>
+  <div class="raster">
+    <article class="karte"><h3 class="karte__titel">Blog</h3><p>Beiträge von allen Bewohner:innen, mit Bildern und Markdown.</p><a class="btn btn--sekundaer" href="#">Lesen</a></article>
+    <article class="karte karte--tuerkis"><h3 class="karte__titel">Putzplan</h3><p>Wer ist diese Woche dran? Bald hier.</p><span class="tag tag--creme">Bald</span></article>
+    <article class="karte"><h3 class="karte__titel">Einkaufsliste</h3><p>Nichts mehr vergessen, alles gemeinsam.</p><p class="karte__meta">In Planung</p></article>
+  </div>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-form">
+  <h2 id="h-form" class="graffiti">Formular</h2>
+  <div class="karte karte--gerade" style="max-width:34rem">
+    <form onsubmit="return false">
+      <div class="formular-feld">
+        <label for="f-name">Name</label>
+        <input id="f-name" type="text" placeholder="z. B. Mara" autocomplete="username">
+        <span class="formular-feld__hilfe">So heißt du im Blog.</span>
+      </div>
+      <div class="formular-feld formular-feld--fehler">
+        <label for="f-pw">Passwort</label>
+        <input id="f-pw" type="password" aria-describedby="f-pw-fehler" aria-invalid="true">
+        <span id="f-pw-fehler" class="formular-feld__fehler">Bitte gib dein Passwort ein.</span>
+      </div>
+      <div class="formular-feld">
+        <label for="f-text">Nachricht</label>
+        <textarea id="f-text" placeholder="Schreib etwas …"></textarea>
+      </div>
+      <button class="btn" type="submit">Anmelden</button>
+    </form>
+  </div>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-artikel">
+  <h2 id="h-artikel" class="graffiti">Artikel (Lesetypografie)</h2>
+  <article class="artikel">
+    <h1>Hausversammlung am Sonntag</h1>
+    <p class="artikel__meta">30. November 2026 · von Mara · <a class="tag" href="#">Haushalt</a></p>
+    <p>Am Sonntag um sieben treffen wir uns in der Küche. Es gibt Tee, es gibt <strong>Tagesordnungspunkte</strong> und, wenn alles gut läuft, auch Kuchen. <a href="#">Hier</a> steht die Liste.</p>
+    <h2>Worum es geht</h2>
+    <ul><li>Putzplan für den Winter</li><li>Wer zahlt die neue Spülmaschine?</li><li>Fahrradkeller aufräumen</li></ul>
+    <blockquote>Niemand wird allein gelassen, und niemand muss allein abwaschen.</blockquote>
+    <p>Mehr dazu im nächsten Beitrag. Mit <code>apps.json</code> kommen bald neue Apps dazu.</p>
+  </article>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-logo">
+  <h2 id="h-logo" class="graffiti">Logo und Signet</h2>
+  <div class="zeile">
+    <img src="logo.svg" alt="Wortmarke Die Netten von Oben auf rotem Grund" width="420">
+    <img src="signet.svg" alt="Signet: Dach über dem Buchstaben N" width="130">
+    <img src="favicon.svg" alt="Favicon in klein" width="32" height="32">
+    <img src="favicon.svg" alt="" width="16" height="16">
+  </div>
+</section>
+
+<section class="abschnitt container" aria-labelledby="h-haltung">
+  <h2 id="h-haltung" class="graffiti">Haltung: Sticker</h2>
+  <div class="stickers">
+    <img class="sticker-bild" src="stickers/kein-platz-fuer-nazis.svg" alt="Sticker: Kein Platz für Nazis">
+    <img class="sticker-bild" src="stickers/gegen-krieg.svg" alt="Sticker: Gegen Krieg">
+    <img class="sticker-bild" src="stickers/alle-menschen-willkommen.svg" alt="Sticker: Alle Menschen willkommen">
+    <img class="sticker-bild" src="stickers/queer-willkommen.svg" alt="Sticker: Queer willkommen">
+    <img class="sticker-bild" src="stickers/stoppt-polizeigewalt.svg" alt="Sticker: Stoppt Polizeigewalt">
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__raster">
+      <div><p class="footer__titel">Die Netten von Oben</p><p>Das Intranet unserer WG. Läuft auf dem Server im Flur, erreichbar nur im WLAN.</p></div>
+      <div><p class="footer__titel">Haltung</p><p>Antifaschistisch, queerfreundlich, gegen Krieg und Polizeigewalt. Alle Menschen sind willkommen.</p></div>
+      <div><p class="footer__titel">Links</p><p><a href="#">Blog</a> · <a href="#">Apps</a> · <a href="#">Anmelden</a></p></div>
+    </div>
+    <p class="footer__klein">Gemalt auf OSB, gebaut von uns. Keine Werbung, kein Tracking.</p>
+  </div>
+</footer>
+</body>
+</html>
