@@ -54,7 +54,7 @@ main { min-height: 60vh; }
 .app-karte .btn { margin-top: var(--abstand-2); }
 
 /* Haltung */
-.haltung { background: var(--schwarz); color: var(--creme); border-block: var(--kontur-dick) solid var(--creme); margin-top: var(--abstand-8); }
+.haltung { margin-bottom: calc(-1 * var(--abstand-8)); background: var(--schwarz); color: var(--creme); border-block: var(--kontur-dick) solid var(--creme); margin-top: var(--abstand-8); }
 .haltung__einleitung { font-size: var(--schrift-gross); max-width: 40rem; margin-block: var(--abstand-5) var(--abstand-7); }
 .haltung__liste { display: grid; gap: var(--abstand-7) var(--abstand-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
 .haltung__eintrag { display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--abstand-5); align-items: start; }
@@ -129,3 +129,14 @@ main { min-height: 60vh; }
 .schalter label { font-weight: 700; font-size: var(--schrift-gross); }
 .schalter__hilfe { font-weight: 400; font-size: var(--schrift-klein); }
 .editor__aktionen { margin-top: var(--abstand-5); }
+
+/* Visuell versteckte Dateifelder: dürfen nicht von .formular-feld input überschrieben werden */
+.formular-feld input.sr-only, input.sr-only {
+  position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important;
+  margin: -1px !important; padding: 0 !important; box-shadow: none !important; border: 0 !important; opacity: 0;
+}
+.editor { position: relative; }
+.werkzeug--datei, .editor__datei { position: relative; }
+.editor__zusatz { align-items: start; }
+.editor__vorschau-titel { color: var(--text); }
+.editor__vorschau .artikel { margin-inline: var(--aussenrand-dick); }
