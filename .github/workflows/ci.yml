@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build und Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Solange keine package-lock.json existiert, fällt `npm ci` auf `npm install` zurück.
+      - run: npm ci || npm install
+      - run: npm run build
+      - run: npm test
+
+  e2e:
+    name: E2E-Tests (Chrome)
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prüfen, ob e2e/ existiert
+        id: e2e
+        run: |
+          if [ -d e2e ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; echo "Kein e2e/-Ordner, E2E wird übersprungen."; fi
+      - uses: actions/setup-node@v4
+        if: steps.e2e.outputs.exists == 'true'
+        with:
+          node-version: 22
+      - uses: browser-actions/setup-chrome@v1
+        if: steps.e2e.outputs.exists == 'true'
+        id: chrome
+      - name: Abhängigkeiten und Build
+        if: steps.e2e.outputs.exists == 'true'
+        run: |
+          npm ci || npm install
+          npm run build
+      - name: E2E-Tests
+        if: steps.e2e.outputs.exists == 'true'
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm run test:e2e
+      - name: Testergebnisse hochladen
+        if: failure() && steps.e2e.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ergebnisse
+          path: test-results/
+          if-no-files-found: ignore
+
+  lint-docker:
+    name: Dockerfile-Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: deploy/Dockerfile
+
+  validate-manifests:
+    name: Manifest-Validierung
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kustomize rendern und mit kubeconform prüfen
+        run: scripts/validate-manifests.sh
+      - name: Compose-Datei prüfen
+        run: docker compose -f deploy/docker-compose.yml config -q
