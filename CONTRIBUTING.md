@@ -15,6 +15,7 @@ Jede Entscheidung mit Tragweite (neue Abhängigkeit, Datenmodell, Deployment) be
 
 ## Tests
 - `npm test` (Server und Web) muss grün sein, neue Funktionen bekommen Tests.
+- Es gibt keine Nutzerkonten. Tests schreiben Beiträge ohne Anmeldung; Moderation wird per `createApp({ adminPassword })` eingeschaltet, Limits per `postsMaxPerHour` usw. (siehe `server/testutil.js`, `e2e/helpers.js`).
 - `npm run test:e2e` für die Browser-Tests (braucht Chrome).
 - CI läuft bei jedem Push und Pull Request.
 

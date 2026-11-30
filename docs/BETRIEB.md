@@ -23,15 +23,21 @@ Ist das Image privat, vorher `docker login ghcr.io` mit einem Token (Recht `read
 
 Die Daten (SQLite-Datei `wg.db`, `secret`, `uploads/`) liegen im benannten Volume `wg-daten` (im Container `/data`). `apps.json` ist schreibgeschützt eingebunden: Datei im Repository bearbeiten, der Server liest sie bei jeder Anfrage, ein Neustart ist nicht nötig.
 
-## Nutzer anlegen
-Es gibt keine Registrierung. Konten legt man auf dem Server an (Passwort wird versteckt abgefragt, oder per `WG_PASSWORD`):
+## Moderation statt Nutzerkonten
+Es gibt keine Konten (ADR 0009). Alle im WLAN, auch Gäste, schreiben ohne Anmeldung, Beiträge sind sofort sichtbar. Zum Löschen oder Ändern fremder Beiträge gibt es die Moderation mit einem gemeinsamen Passwort. Sie ist nur an, wenn `WG_ADMIN_PASSWORD` gesetzt ist:
 
 ```sh
-docker compose -f deploy/docker-compose.yml exec wg-intranet node scripts/add-user.mjs <name>
+WG_ADMIN_PASSWORD='ein-langes-passwort' docker compose -f deploy/docker-compose.yml up -d
 ```
+Dann erscheint im Footer der Link „Moderation“. Mit dem Passwort melden sich Moderator:innen an (14 Tage Sitzung) und sehen an jedem Beitrag Bearbeiten und Löschen. Wird das Passwort geändert, verfallen alle Moderations-Sitzungen. Bei Kubernetes: `kubectl -n wg-intranet create secret generic wg-moderation --from-literal=password='...'` und `rollout restart`.
 
-Derselbe Befehl setzt das Passwort eines bestehenden Nutzers neu. Bei Kubernetes:
-`kubectl -n wg-intranet exec -it deploy/wg-intranet -- node scripts/add-user.mjs <name>`
+Ohne gesetztes Passwort kann niemand fremde Beiträge löschen, außer direkt in der Datenbank. Setze es also vor dem Start in der WG.
+
+**Spam und Missbrauch:** Jede Person im WLAN kann posten. Der Schutz sind Limits pro IP (Standard 10 Beiträge und 30 Bilder pro Stunde, `WG_POSTS_PRO_STUNDE`, `WG_UPLOADS_PRO_STUNDE`) und eine Obergrenze für den Upload-Ordner (500 MB, `WG_UPLOAD_MAX_MB`, danach Status 507). Die Limits zählen im Speicher und werden bei einem Neustart zurückgesetzt. Sehen alle Geräte durch Proxy oder NAT dieselbe IP, gelten sie gemeinsam; dann die Werte erhöhen. Moderiert wird nachträglich.
+
+**Bearbeiten ohne Konto:** Wer schreibt, bekommt einen geheimen Bearbeitungstoken, der im Browser gespeichert wird (mit Link `/beitrag/<slug>#bearbeiten=<token>` auf andere Geräte übertragbar). Ist er weg, hilft nur die Moderation. Beiträge aus der Zeit vor den Konten (Migration) haben keinen Token und sind nur per Moderation änderbar. Alte Entwürfe bleiben unsichtbar in der Datenbank (`published = 0`); wer sie veröffentlichen will: `UPDATE posts SET published = 1 WHERE id = ...`. Bilder gelöschter Beiträge bleiben in `uploads/`, bei Bedarf manuell aufräumen.
+
+**Datenbank-Migration:** Beim ersten Start mit der neuen Version wird `wg.db` automatisch auf `user_version` 2 umgebaut (Tabelle `users` entfällt, Autornamen bleiben erhalten). Das ist nicht rückgängig zu machen: vorher ein Backup machen.
 
 ## Zugriff im WLAN
 - Per IP: `http://<server-ip>:8080`. Dem Server im Router eine feste IP (DHCP-Reservierung) geben.
@@ -39,10 +45,10 @@ Derselbe Befehl setzt das Passwort eines bestehenden Nutzers neu. Bei Kubernetes
 - Alternativ mDNS: auf dem Server `avahi-daemon` installieren (`sudo apt install avahi-daemon`), der Server ist dann als `<hostname>.local` erreichbar. Android-Geräte lösen `.local` nicht immer auf.
 - Port 80 statt 8080: in `deploy/docker-compose.yml` `"80:8080"` eintragen.
 
-**Kein TLS:** Das Intranet spricht nur HTTP, Passwörter und Sitzungs-Cookies laufen unverschlüsselt durchs WLAN. Es ist nur für das private WG-Netz gedacht. Nicht ins Internet freigeben (kein Port-Forwarding am Router). Für Zugriff von außen ein VPN (z. B. WireGuard) nutzen oder einen Reverse-Proxy mit TLS davorsetzen.
+**Kein TLS:** Das Intranet spricht nur HTTP, das Moderationspasswort, Bearbeitungstokens und Sitzungs-Cookies laufen unverschlüsselt durchs WLAN. Es ist nur für das private WG-Netz gedacht. Nicht ins Internet freigeben (kein Port-Forwarding am Router). Für Zugriff von außen ein VPN (z. B. WireGuard) nutzen oder einen Reverse-Proxy mit TLS davorsetzen.
 
 ## Backup
-Wichtig sind `wg.db`, `secret` (signiert die Sitzungen) und `uploads/`.
+Wichtig sind `wg.db`, `secret` (signiert die Moderations-Sitzungen) und `uploads/`.
 
 Konsistent im laufenden Betrieb, mit dem SQLite-Backup (braucht `sqlite3` auf dem Host):
 ```sh
@@ -111,7 +117,10 @@ Datenbankänderungen werden nicht automatisch zurückgerollt. Bei Schemaänderun
 | Container „unhealthy“ | `docker inspect --format '{{json .State.Health}}' wg-intranet`; Logs lesen; `curl localhost:8080/api/health` auf dem Server |
 | `EACCES` auf `/data` | Besitzer des Volumes muss UID 1000 sein: `docker compose run --rm --user root --entrypoint chown wg-intranet -R 1000:1000 /data` |
 | Neue App erscheint nicht | `apps.json` auf gültiges JSON prüfen; bei Kubernetes ConfigMap anwenden und `rollout restart` |
-| Alle Nutzer ausgeloggt nach Update | Datei `secret` im Volume fehlt oder wurde neu erzeugt (Backup einspielen) |
+| Moderation abgemeldet nach Update | Datei `secret` im Volume fehlt oder `WG_ADMIN_PASSWORD` wurde geändert |
+| Kein Link „Moderation“ im Footer | `WG_ADMIN_PASSWORD` im Container gesetzt? (`docker compose exec wg-intranet printenv WG_ADMIN_PASSWORD`) |
+| Beiträge werden mit 429 abgewiesen | Limit pro IP erreicht oder alle Geräte teilen eine IP; Werte erhöhen oder warten |
+| Bilder-Upload meldet „Speicher voll“ (507) | `uploads/` aufräumen oder `WG_UPLOAD_MAX_MB` erhöhen |
 | CD-Job bleibt „Queued“ | Runner offline? `sudo ./svc.sh status`; Label `wg-server` vorhanden? |
 | `pull access denied` | `docker login ghcr.io`; Paketrechte prüfen |
 | Smoke-Test schlägt fehl | Log des Deploy-Jobs, danach `docker compose logs`; Port 8080 vom Host belegt? |

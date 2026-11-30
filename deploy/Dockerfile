@@ -34,7 +34,6 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
     && npm cache clean --force
 
 COPY server ./server
-COPY scripts/add-user.mjs ./scripts/add-user.mjs
 COPY apps.json ./apps.json
 COPY --from=build /app/web/dist ./web/dist
 

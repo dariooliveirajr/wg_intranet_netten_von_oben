@@ -35,6 +35,15 @@ spec:
           env:
             - name: DATA_DIR
               value: /data
+            # Moderation: Secret anlegen mit
+            #   kubectl -n wg-intranet create secret generic wg-moderation --from-literal=password='...'
+            # Ohne Secret ist Moderation aus.
+            - name: WG_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wg-moderation
+                  key: password
+                  optional: true
           livenessProbe:
             httpGet:
               path: /api/health
