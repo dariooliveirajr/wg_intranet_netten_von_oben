@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wg-daten
+  namespace: wg-intranet
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName weglassen = Standard-Klasse (bei k3s: local-path)
+  resources:
+    requests:
+      storage: 2Gi

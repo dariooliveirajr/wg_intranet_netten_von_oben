@@ -1,0 +1,10 @@
+# Inhalt von apps.json. Änderungen anwenden und Deployment neu starten:
+#   kubectl -n wg-intranet rollout restart deployment/wg-intranet
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wg-apps
+  namespace: wg-intranet
+data:
+  apps.json: |
+    [{"name":"Blog","description":"Neuigkeiten und Gedanken aus der WG","url":"/blog","icon":"✎"}]

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: wg-intranet
+  namespace: wg-intranet
+spec:
+  type: ClusterIP
+  selector:
+    app: wg-intranet
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

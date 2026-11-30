@@ -1,0 +1,12 @@
+# Anwenden: kubectl apply -k deploy/k8s
+# Den Ingress bei Bedarf unten einkommentieren (ingress.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wg-intranet
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  # - ingress.yaml

@@ -1,0 +1,22 @@
+# Optional. Für k3s mit Traefik. Der Name wg.local muss im WLAN auf die
+# Server-IP auflösen (Router-DNS, /etc/hosts oder mDNS).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wg-intranet
+  namespace: wg-intranet
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: wg.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: wg-intranet
+                port:
+                  name: http
