@@ -10,6 +10,10 @@ const pub = join(wurzel, 'web/public');
 const dist = join(wurzel, 'web/dist');
 const watch = process.argv.includes('--watch');
 const CSS = ['tokens', 'base', 'components', 'seiten'];
+// Cache-Busting: app.css und app.js werden eine Stunde gecacht (server/static.js). Jeder Build
+// verlinkt sie mit einer neuen ?v=…, die HTML-Seiten selbst werden nie gecacht. So sehen alle
+// Geräte nach einem Deployment sofort die neue Version.
+const VERSION = Date.now().toString(36);
 
 const indexHtml = `<!doctype html>
 <html lang="de">
@@ -20,13 +24,13 @@ const indexHtml = `<!doctype html>
 <title>Die Netten von Oben</title>
 <meta name="description" content="Das Intranet der WG „Die Netten von Oben“: Blog, Apps und Neuigkeiten.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/app.css?v=${VERSION}">
 </head>
 <body>
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 <div id="root"></div>
 <noscript><p style="padding:1rem">Für das Intranet brauchst Du JavaScript.</p></noscript>
-<script src="/app.js" defer></script>
+<script src="/app.js?v=${VERSION}" defer></script>
 </body>
 </html>
 `;
@@ -51,7 +55,7 @@ async function statisch() {
   const sg = join(dist, 'styleguide.html');
   try {
     let html = await readFile(sg, 'utf8');
-    html = html.replace(/<link rel="stylesheet" href="\.\.\/src\/styles\/tokens\.css">\s*<link rel="stylesheet" href="\.\.\/src\/styles\/base\.css">\s*<link rel="stylesheet" href="\.\.\/src\/styles\/components\.css">/, '<link rel="stylesheet" href="app.css">');
+    html = html.replace(/<link rel="stylesheet" href="\.\.\/src\/styles\/tokens\.css">\s*<link rel="stylesheet" href="\.\.\/src\/styles\/base\.css">\s*<link rel="stylesheet" href="\.\.\/src\/styles\/components\.css">/, `<link rel="stylesheet" href="app.css?v=${VERSION}">`);
     await writeFile(sg, html);
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
   await writeFile(join(dist, 'index.html'), indexHtml);
