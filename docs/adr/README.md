@@ -13,3 +13,4 @@ Format: Kontext, Entscheidung, Folgen. Status: vorgeschlagen, angenommen, ersetz
 | [0007](0007-container-und-kubernetes.md) | Betrieb mit Docker Compose, Kubernetes optional | angenommen |
 | [0008](0008-branches-und-ci-cd.md) | Branch-Strategie und CI/CD | angenommen |
 | [0009](0009-offenes-posten-ohne-konten.md) | Offenes Posten ohne Konten, Moderation per gemeinsamem Passwort | angenommen |
+| [0010](0010-windows-server-iis.md) | Zusätzlicher Betrieb auf Windows Server unter IIS | angenommen |

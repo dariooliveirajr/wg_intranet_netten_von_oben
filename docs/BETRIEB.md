@@ -23,6 +23,30 @@ Ist das Image privat, vorher `docker login ghcr.io` mit einem Token (Recht `read
 
 Die Daten (SQLite-Datei `wg.db`, `secret`, `uploads/`) liegen im benannten Volume `wg-daten` (im Container `/data`). `apps.json` ist schreibgeschützt eingebunden: Datei im Repository bearbeiten, der Server liest sie bei jeder Anfrage, ein Neustart ist nicht nötig.
 
+## Windows Server unter IIS (ADR 0010)
+Zweiter Betriebsweg ohne Docker: Node.js läuft unter IIS, gestartet vom HttpPlatformHandler.
+
+| | Pfad / Wert |
+|---|---|
+| Code (pro Release ein Ordner) | `D:\Apps\wg-intranet\releases\<Zeitstempel>-<Commit>` |
+| Daten (`wg.db`, `secret`, `uploads/`) | `D:\AppData\wg-intranet\data` |
+| Node-Logs | `D:\AppData\wg-intranet\logs\node_*.log` |
+| Konfiguration, Passwort | Umgebungsvariablen des App-Pools `wg-intranet` |
+
+Server einrichten (einmalig, Homelab-Repository): `scripts/fs01/Install-LabWebHost.ps1`.
+
+Release bauen und einspielen:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\New-WgRelease.ps1      # Tests, Build, ZIP in release\
+# ZIP auf den Server kopieren, dort als Administrator:
+.\Install-WgRelease.ps1 -ZipPath D:\Apps\wg-intranet\incoming\wg-intranet-<id>.zip
+```
+`Install-WgRelease.ps1` schaltet nur um, wenn `/api/health` antwortet, sonst zurück auf das vorherige Release.
+
+Rollback von Hand: `Set-ItemProperty IIS:\Sites\wg-intranet -Name physicalPath -Value <alter Release-Ordner>`, dann `Restart-WebAppPool wg-intranet`.
+
+Hinweis: Hinter IIS kommen alle Anfragen von `127.0.0.1`, die Limits pro IP gelten gemeinsam (deshalb dort erhöht).
+
 ## Moderation statt Nutzerkonten
 Es gibt keine Konten (ADR 0009). Alle im WLAN, auch Gäste, schreiben ohne Anmeldung, Beiträge sind sofort sichtbar. Zum Löschen oder Ändern fremder Beiträge gibt es die Moderation mit einem gemeinsamen Passwort. Sie ist nur an, wenn `WG_ADMIN_PASSWORD` gesetzt ist:
 
