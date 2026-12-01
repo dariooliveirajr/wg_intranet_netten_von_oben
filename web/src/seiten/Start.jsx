@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { api } from '../api.js';
 import { useLaden, useTitel } from '../hooks.js';
 import { Link } from '../router.jsx';
@@ -121,6 +122,12 @@ export default function Start() {
   useTitel('');
   const apps = useLaden(() => api.apps(), []);
   const posts = useLaden(() => api.posts({ page: 1 }), []);
+  // Sprungziele wie /#apps oder /#haltung: erst scrollen, wenn Beiträge und Apps geladen sind.
+  // Vorher verschiebt der nachladende Inhalt die Abschnitte und der Sprung landet daneben.
+  const fertig = !apps.laedt && !posts.laedt;
+  useEffect(() => {
+    if (fertig && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [fertig]);
   return (
     <>
       <Willkommen />
