@@ -10,10 +10,11 @@ const renderToString = (el) => E.renderToString(el).replace(/<!-- -->/g, '');
 test('Startseite: Abschnitt „Wir sind ja sooo alternativ“ mit allen Stickern, Kleingedrucktes zugeklappt', () => {
   const out = renderToString(h(E.App, { url: '/', moderation: { admin: false, moderation: false } }));
   assert.match(out, /Wir sind ja sooo alternativ/);
-  for (const t of ['Kommerz-Party? Nö.', 'Secondhand oder gar nicht', 'Wir versuchen vegan', 'Pop? Kenn ich nicht.', 'Alternative Berufe', 'Pilates &amp; Matcha']) assert.ok(out.includes(t), t);
-  assert.match(out, /nicht cool genug/);
+  for (const t of ['Secondhand-Liebe', 'Wir versuchen vegan', 'Musikgeschmack: Regie', 'Chef de Pasta', 'Kreative WG', 'Pilates &amp; Matcha']) assert.ok(out.includes(t), t);
+  assert.match(out, /So macht das eine Diva/);
+  for (const raus of [/cool genug/, /Kommerz/, /underground/, /Mehrwegbecher/]) assert.doesNotMatch(out, raus);
   assert.match(out, /Belgischen Viertel/);
-  assert.match(out, /alternative IT gegen Business/);
+  assert.match(out, /Walgesänge/);
   assert.match(out, /aria-expanded="false" aria-controls="klein-musik"/);
   assert.match(out, /id="klein-musik" class="alternativ__klein" hidden=""/);
   assert.match(out, /class="easter-egg" role="status"/);

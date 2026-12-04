@@ -24,7 +24,7 @@ export function KommVorbei({ ebene = 2, titel = 'Mitschreiben? Komm vorbei!' }) 
         Das WLAN-Passwort gibt es gegen einen Hafer-Matcha, eine Platte, von der wir noch nie gehört haben,
         oder eine richtig gute Geschichte. Bitte laut klingeln, wir wohnen oben.
       </p>
-      <p className="klein">Und nein, es gibt keinen Login. Das wäre ja voll kommerziell.</p>
+      <p className="klein">Und nein, ein Login gibt es nicht. Nur Klingeln.</p>
     </div>
   );
 }

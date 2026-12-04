@@ -32,34 +32,34 @@ export const HALTUNG = [
 /** Selbstironie: ehrliche Selbstauskunft, mit Kleingedrucktem zum Aufklappen. */
 export const ALTERNATIV = [
   {
-    id: 'party', sticker: 'Kommerz-Party? Nö.', farbe: 'rot',
-    text: 'Wir gehen nicht auf kommerzielle Partys. Wir gehen auf alternative Partys. Die kosten auch 18 € Eintritt, aber aus Überzeugung.',
-    klein: 'Die Schlange vor dem Club ist auch alternativ. Sie ist nur länger.',
-  },
-  {
-    id: 'secondhand', sticker: 'Secondhand oder gar nicht', farbe: 'tuerkis',
-    text: 'Unsere Klamotten hatten schon ein Leben vor uns. Manche sogar zwei. Neu kaufen ist sooo Mainstream.',
-    klein: 'Die Vintage-Jacke für 89 € zählt trotzdem als Secondhand. Sagen wir.',
+    id: 'secondhand', sticker: 'Secondhand-Liebe', farbe: 'tuerkis',
+    text: 'Wir kaufen fast alles secondhand: vom Flohmarkt, aus dem Umsonstladen, von Kleinanzeigen. Nachhaltig, günstig und mit Geschichte.',
+    klein: 'Manche von uns würden trotzdem sehr gern mal 300 € für eine Jacke ausgeben. Nur so, zum Ausprobieren.',
   },
   {
     id: 'vegan', sticker: 'Wir versuchen vegan', farbe: 'creme',
-    text: 'Versuchen ist das Schlüsselwort. Hafermilch ist Pflicht, Linsen sind Grundnahrungsmittel, Nährhefe ist Gewürz.',
-    klein: 'Der Bergkäse im Kühlschrank gehört offiziell niemandem. Wer ihn isst, war es nicht.',
+    text: 'Hafermilch, Linsen und Tofu: Die WG lebt vegan, fast. Unser ITler isst noch Fleisch. Es tut ihm wirklich leid, und er arbeitet daran, sich unserem alternativen Lifestyle anzupassen.',
+    klein: 'Aktueller Stand: Er hat Tofu probiert. Zweimal. Wir sind stolz auf ihn.',
   },
   {
-    id: 'musik', sticker: 'Pop? Kenn ich nicht.', farbe: 'schwarz',
-    text: 'Wir hören lieber alternative, nicht-kommerzielle Musik. Wenn Du sie nicht verstehst, liegt das daran, dass Du nicht cool genug bist.',
-    klein: 'Bei Spotify Wrapped schauen trotzdem alle heimlich nach, ob sie in den Top 0,5 % sind.',
+    id: 'musik', sticker: 'Musikgeschmack: Regie', farbe: 'schwarz',
+    text: 'Wer bei uns Musik auflegt, entscheidet die Stimmung. Wenn unser Regisseur dran ist, wird es experimentell: Walgesänge, isländischer Free Jazz, eine Band aus drei Leuten und einem Staubsauger.',
+    klein: 'Er sagt, man muss es „im Kontext“ hören. Wir warten noch auf den Kontext.',
   },
   {
-    id: 'berufe', sticker: 'Alternative Berufe', farbe: 'tuerkis',
-    text: 'Hier wohnen Kostümdesign, Schauspiel, Regie, Anthropologie und alternative IT gegen Business. Zusammen könnten wir einen Film über eine WG drehen. Mit Feldforschung.',
-    klein: 'Die alternative IT hat dieses Intranet gebaut. Gegen Business. Mit Kubernetes.',
+    id: 'pasta', sticker: 'Chef de Pasta', farbe: 'rot',
+    text: 'Unser Regisseur kocht jeden Tag Pasta. Aber nie einfach nur Pasta: Es gibt Trüffelöl, 36 Monate gereiften Parmesan und Pilze, die er selbst im Wald gesammelt hat. Dazu inszeniert er das ganze Ambiente: warmes, gedimmtes Licht statt Deckenlampe, und im Hintergrund läuft seine komische Musik.',
+    klein: 'Jeder Teller ist eine Premiere, jeder Löffel ein Auftritt. So macht das eine Diva.',
+  },
+  {
+    id: 'berufe', sticker: 'Kreative WG', farbe: 'tuerkis',
+    text: 'Hier wohnen Kostümdesign, Schauspiel, Regie, Anthropologie und eine Prise IT. Zusammen könnten wir einen Film über eine WG drehen, inklusive Kostümen, Feldforschung und einer eigenen Website.',
+    klein: 'Die Website gibt es schon. Du bist gerade drauf.',
   },
   {
     id: 'matcha', sticker: 'Pilates & Matcha', farbe: 'rot',
-    text: 'Trotzdem gehen wir im Belgischen Viertel zum Pilates und trinken danach Matcha. Das ist kein Widerspruch, das ist ein Lifestyle.',
-    klein: 'Hafer-Matcha-Latte, extra Schaum, Mehrwegbecher. Alternativ natürlich.',
+    text: 'Wir gehen im Belgischen Viertel zum Pilates und trinken danach Matcha. Ob das ein Widerspruch ist? Wir nennen es Lifestyle.',
+    klein: 'Hafer-Matcha-Latte, extra Schaum. Wir geben uns Mühe.',
   },
 ];
 
@@ -82,11 +82,11 @@ export function Alternativ() {
   return (
     <section className="abschnitt container alternativ" id="alternativ" aria-labelledby="h-alternativ">
       <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
-      <p className="seite__einleitung">Eine ehrliche Selbstauskunft. Bitte nicht weitersagen, sonst ist es nicht mehr underground.</p>
+      <p className="seite__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern.</p>
       <ul className="raster liste-schlicht alternativ__liste">
         {ALTERNATIV.map((e) => <AlternativKarte key={e.id} eintrag={e} />)}
       </ul>
-      <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Geheimnisse versteckt. Wer cool genug ist, findet sie.</p>
+      <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Überraschungen versteckt. Viel Spaß beim Suchen!</p>
     </section>
   );
 }

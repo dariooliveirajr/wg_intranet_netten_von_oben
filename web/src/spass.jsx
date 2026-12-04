@@ -42,7 +42,7 @@ export function EasterEggs() {
     window.addEventListener('keydown', beiTaste);
     document.addEventListener('click', beiKlick);
     // Für alle, die gern in die Entwicklertools schauen.
-    console.info('%cDu liest den Quellcode? Respekt.%c\nAlternative IT gegen Business. Mit React, SQLite und viel Hafer-Matcha gebaut.\nTipp: Tipp mal „matcha“ (nicht in ein Textfeld).',
+    console.info('%cDu schaust in den Quellcode? Schön!%c\nGebaut mit React, SQLite und viel Hafer-Matcha.\nTipp: Tipp mal „matcha“ (nicht in ein Textfeld).',
       'font: bold 16px sans-serif; color: #5FA9A6', 'font: 12px sans-serif');
     const t = timer.current;
     return () => {

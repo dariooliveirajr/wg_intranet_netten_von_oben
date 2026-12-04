@@ -4,14 +4,13 @@ export const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLef
 
 /** Wörter, die man irgendwo auf der Seite tippen kann (außerhalb von Eingabefeldern). */
 export const GEHEIMWOERTER = {
-  matcha: { text: 'Matcha-Modus an. Das ist kein Getränk, das ist ein Lifestyle. 🍵', modus: 'matcha' },
-  pop: { text: 'Pssst. Das Wort benutzen wir hier nicht. Sag lieber „alternative, nicht-kommerzielle Musik“.' },
-  kommerz: { text: 'Kommerz? Hier? Niemals. (Die Pilates-Zehnerkarte zählt nicht.)' },
-  vegan: { text: 'Wir versuchen es. Wirklich. Der Käse im Kühlschrank gehört niemandem.' },
+  matcha: { text: 'Matcha-Modus an. Kurz durchatmen, Schultern runter. 🍵', modus: 'matcha' },
+  pop: { text: 'Pop? Sag das nicht zu laut, sonst legt der Regisseur wieder Walgesänge auf.' },
+  vegan: { text: 'Wir arbeiten dran. Vor allem einer von uns. 🥦' },
 };
 
-export const KONAMI_TEXT = 'Konami-Code? Das ist ja voll Mainstream. Na gut, hier ist trotzdem ein Matcha. 🍵';
-export const LOGO_TEXT = 'Okay, Du bist cool genug. Willkommen im Underground. 🖤';
+export const KONAMI_TEXT = 'Ein Konami-Code! Dafür gibt es einen virtuellen Matcha. 🍵';
+export const LOGO_TEXT = 'Hallo, Du Entdecker:in! Schön, dass Du so neugierig bist. 🖤';
 export const LOGO_KLICKS = 5;
 
 /**
