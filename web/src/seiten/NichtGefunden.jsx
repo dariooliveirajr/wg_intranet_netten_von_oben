@@ -9,6 +9,7 @@ export default function NichtGefunden({ text = 'Diese Seite gibt es nicht. Viell
         <p className="fehler-nr" aria-hidden="true">404</p>
         <h1 className="karte__titel">Hier ist nichts</h1>
         <p>{text}</p>
+        <p className="klein">Oder sie ist so underground, dass es sie offiziell nie gab.</p>
         <Link className="btn" to="/">Zur Startseite</Link>
       </div>
     </div>

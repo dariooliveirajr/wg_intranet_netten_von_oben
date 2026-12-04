@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { api } from '../api.js';
 import { useLaden, useTitel } from '../hooks.js';
 import { Link } from '../router.jsx';
@@ -25,6 +26,68 @@ export const HALTUNG = [
     text: 'Egal woher, egal mit welchem Pass, egal ob mit oder ohne Geld im Portemonnaie. Wir teilen Essen, Platz und Zeit, so gut es geht, und niemand soll bei uns das Gefühl haben, nicht dazuzugehören.',
   },
 ];
+
+/** Selbstironie: ehrliche Selbstauskunft, mit Kleingedrucktem zum Aufklappen. */
+export const ALTERNATIV = [
+  {
+    id: 'party', sticker: 'Kommerz-Party? Nö.', farbe: 'rot',
+    text: 'Wir gehen nicht auf kommerzielle Partys. Wir gehen auf alternative Partys. Die kosten auch 18 € Eintritt, aber aus Überzeugung.',
+    klein: 'Die Schlange vor dem Club ist auch alternativ. Sie ist nur länger.',
+  },
+  {
+    id: 'secondhand', sticker: 'Secondhand oder gar nicht', farbe: 'tuerkis',
+    text: 'Unsere Klamotten hatten schon ein Leben vor uns. Manche sogar zwei. Neu kaufen ist sooo Mainstream.',
+    klein: 'Die Vintage-Jacke für 89 € zählt trotzdem als Secondhand. Sagen wir.',
+  },
+  {
+    id: 'vegan', sticker: 'Wir versuchen vegan', farbe: 'creme',
+    text: 'Versuchen ist das Schlüsselwort. Hafermilch ist Pflicht, Linsen sind Grundnahrungsmittel, Nährhefe ist Gewürz.',
+    klein: 'Der Bergkäse im Kühlschrank gehört offiziell niemandem. Wer ihn isst, war es nicht.',
+  },
+  {
+    id: 'musik', sticker: 'Pop? Kenn ich nicht.', farbe: 'schwarz',
+    text: 'Wir hören lieber alternative, nicht-kommerzielle Musik. Wenn Du sie nicht verstehst, liegt das daran, dass Du nicht cool genug bist.',
+    klein: 'Bei Spotify Wrapped schauen trotzdem alle heimlich nach, ob sie in den Top 0,5 % sind.',
+  },
+  {
+    id: 'berufe', sticker: 'Alternative Berufe', farbe: 'tuerkis',
+    text: 'Hier wohnen Kostümdesign, Schauspiel, Regie, Anthropologie und alternative IT gegen Business. Zusammen könnten wir einen Film über eine WG drehen. Mit Feldforschung.',
+    klein: 'Die alternative IT hat dieses Intranet gebaut. Gegen Business. Mit Kubernetes.',
+  },
+  {
+    id: 'matcha', sticker: 'Pilates & Matcha', farbe: 'rot',
+    text: 'Trotzdem gehen wir im Belgischen Viertel zum Pilates und trinken danach Matcha. Das ist kein Widerspruch, das ist ein Lifestyle.',
+    klein: 'Hafer-Matcha-Latte, extra Schaum, Mehrwegbecher. Alternativ natürlich.',
+  },
+];
+
+function AlternativKarte({ eintrag }) {
+  const [offen, setOffen] = useState(false);
+  const id = `klein-${eintrag.id}`;
+  return (
+    <li className="karte alternativ__karte">
+      <p className={`sticker sticker--${eintrag.farbe}`}>{eintrag.sticker}</p>
+      <p>{eintrag.text}</p>
+      <button type="button" className="alternativ__knopf" aria-expanded={offen} aria-controls={id} onClick={() => setOffen((o) => !o)}>
+        {offen ? 'Kleingedrucktes zuklappen' : 'Kleingedrucktes'}
+      </button>
+      <p id={id} className="alternativ__klein" hidden={!offen}>{eintrag.klein}</p>
+    </li>
+  );
+}
+
+export function Alternativ() {
+  return (
+    <section className="abschnitt container alternativ" id="alternativ" aria-labelledby="h-alternativ">
+      <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
+      <p className="seite__einleitung">Eine ehrliche Selbstauskunft. Bitte nicht weitersagen, sonst ist es nicht mehr underground.</p>
+      <ul className="raster liste-schlicht alternativ__liste">
+        {ALTERNATIV.map((e) => <AlternativKarte key={e.id} eintrag={e} />)}
+      </ul>
+      <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Geheimnisse versteckt. Wer cool genug ist, findet sie.</p>
+    </section>
+  );
+}
 
 export function AppKachel({ app }) {
   const extern = /^https?:/i.test(app.url || '');
@@ -126,6 +189,7 @@ export default function Start() {
       <Willkommen />
       <NeuesteBeitraege {...posts} erneut={posts.neuLaden} />
       <AppsAbschnitt apps={apps.daten} fehler={apps.fehler} laedt={apps.laedt} erneut={apps.neuLaden} />
+      <Alternativ />
       <Haltung />
     </>
   );

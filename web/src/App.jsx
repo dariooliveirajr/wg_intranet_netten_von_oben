@@ -1,5 +1,6 @@
 import { ModerationProvider } from './auth.jsx';
 import { Footer, Navigation } from './layout.jsx';
+import { EasterEggs } from './spass.jsx';
 import { RouterProvider, useRoute } from './router.jsx';
 import Start from './seiten/Start.jsx';
 import Blog from './seiten/Blog.jsx';
@@ -28,6 +29,7 @@ export default function App({ url, moderation }) {
         <Navigation />
         <main id="inhalt" tabIndex={-1}><Seite /></main>
         <Footer />
+        <EasterEggs />
       </ModerationProvider>
     </RouterProvider>
   );

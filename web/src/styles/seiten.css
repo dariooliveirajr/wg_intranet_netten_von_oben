@@ -211,3 +211,18 @@ main { min-height: 60vh; }
 .text-knopf:hover { color: var(--rot); }
 .diskussion__ereignis .text-knopf { color: var(--link); }
 .kommentar-formular { margin-top: var(--abstand-5); }
+
+/* Selbstironie und Easter Eggs */
+.klein { font-size: var(--schrift-klein); font-style: italic; }
+.alternativ__karte { display: grid; gap: var(--abstand-3); align-content: start; justify-items: start; }
+.alternativ__karte .sticker { font-size: 1.05rem; margin-bottom: var(--abstand-2); }
+.alternativ__karte:nth-child(odd) .sticker { transform: rotate(2.5deg); }
+.alternativ__knopf { background: none; border: 0; padding: 0.25rem 0; font: inherit; font-weight: 700; color: var(--link-auf-flaeche); text-decoration: underline dotted; cursor: pointer; }
+.alternativ__knopf:hover { color: var(--rot); }
+.alternativ__klein { font-size: var(--schrift-klein); font-style: italic; border-left: 4px solid var(--tuerkis); padding-left: var(--abstand-3); }
+.alternativ__fuss { margin-top: var(--abstand-6); font-style: italic; }
+.easter-egg { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 34rem); pointer-events: none; }
+.easter-egg__text { text-transform: none; font-size: 1.05rem; padding: 0.8rem 1.2rem; }
+:root.matcha-modus { --bg: #5E7F2E; --rot: #6E8F3A; --rot-dunkel: #3F5A1C; }
+:root.matcha-modus body { transition: background-color 0.6s; }
+@media (prefers-reduced-motion: reduce) { :root.matcha-modus body { transition: none; } }
