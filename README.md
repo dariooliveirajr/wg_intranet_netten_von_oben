@@ -20,5 +20,8 @@ npm test         # Backend- und Frontend-Tests
 npm run test:e2e # Browser-Tests (benötigt Chrome)
 ```
 
+## Nur-Lese-Ansicht für Freund:innen
+Ein Schnappschuss (ohne Tokens, Fotos ohne Standortdaten) kann auf Cloudflare Pages hinter Cloudflare Access liegen: `npm run export -- --data-dir data --out snapshot`, dann `npm run build:readonly -- snapshot`. Einrichtung: [docs/BETRIEB.md](docs/BETRIEB.md), Hintergründe: ADR 0012.
+
 ## Betrieb
 Siehe `deploy/` (Docker Compose, Kubernetes).

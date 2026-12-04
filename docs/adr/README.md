@@ -15,3 +15,4 @@ Format: Kontext, Entscheidung, Folgen. Status: vorgeschlagen, angenommen, ersetz
 | [0009](0009-offenes-posten-ohne-konten.md) | Offenes Posten ohne Konten, Moderation per gemeinsamem Passwort | angenommen |
 | [0010](0010-windows-server-iis.md) | Zusätzlicher Betrieb auf Windows Server unter IIS | angenommen |
 | [0011](0011-vorschlaege-abstimmen-diskutieren.md) | Vorschläge mit anonymen Stimmen und Diskussion | angenommen |
+| [0012](0012-nur-lese-ansicht-cloudflare.md) | Nur-Lese-Ansicht für Freund:innen auf Cloudflare Pages hinter Access | angenommen |

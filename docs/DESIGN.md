@@ -83,6 +83,9 @@ Einstellbar per `createApp`-Optionen (und teils per Umgebung, siehe BETRIEB.md):
 - `suggestions(id, title, body, author_name, status, edit_token_hash, created_at, updated_at)`, `suggestion_votes(suggestion_id, voter_hash, created_at)` (Primärschlüssel aus beidem: eine Stimme pro Browser), `suggestion_comments(id, suggestion_id, kind, author_name, body, edit_token_hash, created_at)` (ADR 0011).
 - Die Tabelle `users` gibt es nicht mehr; die Migration übernimmt den bisherigen Autornamen, sonst „Unbekannt“.
 
+## Nur-Lese-Ansicht (ADR 0012)
+`server/export.js` schreibt einen Schnappschuss (`daten/*.json`, benutzte Bilder ohne Standortdaten), `scripts/build.mjs --readonly --snapshot <Ordner>` baut daraus `web/dist-readonly` für Cloudflare Pages. Im Nur-Lese-Build liest `api.js` aus `/daten/*.json` statt aus `/api`; Seiten fragen `useNurLesen()` und blenden Schreiben, Abstimmen, Kommentieren und Moderation aus. Zugriff regelt Cloudflare Access.
+
 ## Sicherheit
 - Kein Konto: Wer einen Beitrag schreibt, bekommt einmalig einen Bearbeitungstoken (32 Zufallsbytes, base64url). Gespeichert wird nur der SHA-256-Hash; der Vergleich ist zeitkonstant. Der Browser hält den Token im `localStorage`, der Link `/beitrag/<slug>#bearbeiten=<token>` überträgt ihn (das Fragment geht nie an den Server).
 - Moderation: ein gemeinsames Passwort aus `WG_ADMIN_PASSWORD`; Sitzung als signiertes Cookie (HMAC, Secret in `data/secret`, zusätzlich vom Passwort abhängig), `HttpOnly`, `SameSite=Lax`, 14 Tage. Ohne die Variable ist Moderation aus.
