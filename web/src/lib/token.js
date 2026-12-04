@@ -1,6 +1,7 @@
 // Bearbeitungstoken und Namen im Browser (localStorage, jederzeit mit try/catch: es kann gesperrt sein).
 const TOKEN_PRAEFIX = 'wg-edit-token:';
 const NAME_SCHLUESSEL = 'wg-autorname';
+const STIMME_SCHLUESSEL = 'wg-stimmkennung';
 
 /** Der localStorage, oder null, wenn er fehlt oder gesperrt ist (z. B. privater Modus, Cookies aus). */
 export function lokalerSpeicher() {
@@ -67,4 +68,31 @@ export function tokenAusHash(hash) {
 /** Bearbeitungslink zum Aufheben oder Weitergeben (der Token steht im Fragment und geht nie an den Server). */
 export function bearbeitenLink(slug, token, ursprung = '') {
   return `${ursprung}/beitrag/${encodeURIComponent(slug)}#bearbeiten=${token}`;
+}
+
+/** Zufällige Kennung (base64url). */
+export function zufallsKennung(bytes = 24) {
+  const a = new Uint8Array(bytes);
+  globalThis.crypto.getRandomValues(a);
+  let s = '';
+  for (const b of a) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+let fluechtigeKennung = '';
+/**
+ * Anonyme Stimmkennung dieses Browsers für Vorschläge (ADR 0011). Wird beim ersten Abstimmen angelegt.
+ * Ist der Speicher gesperrt, gilt eine Kennung nur bis zum Neuladen.
+ */
+export function holeStimmkennung(speicher = lokalerSpeicher()) {
+  try {
+    const da = speicher?.getItem(STIMME_SCHLUESSEL);
+    if (da && /^[A-Za-z0-9_-]{20,100}$/.test(da)) return da;
+    const neu = zufallsKennung();
+    if (speicher) { speicher.setItem(STIMME_SCHLUESSEL, neu); return neu; }
+  } catch {
+    // gesperrt: flüchtig weiter
+  }
+  fluechtigeKennung ||= zufallsKennung();
+  return fluechtigeKennung;
 }

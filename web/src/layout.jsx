@@ -7,6 +7,7 @@ const AKTIV = {
   start: ['start'],
   blog: ['blog', 'beitrag'],
   schreiben: ['editor-neu'],
+  vorschlaege: ['vorschlaege', 'vorschlag', 'vorschlag-neu'],
 };
 function aktiv(route, key) { return AKTIV[key].includes(route.name) ? { 'aria-current': 'page' } : {}; }
 
@@ -29,6 +30,7 @@ export function Navigation() {
           <ul className="nav__liste">
             <li><Link className="nav__link" to="/" {...aktiv(route, 'start')}>Start</Link></li>
             <li><Link className="nav__link" to="/blog" {...aktiv(route, 'blog')}>Blog</Link></li>
+            <li><Link className="nav__link" to="/vorschlaege" {...aktiv(route, 'vorschlaege')}>Vorschläge</Link></li>
             <li><Link className="nav__link" to="/#apps">Apps</Link></li>
             <li><Link className="btn nav__schreiben" to="/editor" {...aktiv(route, 'schreiben')}>Beitrag schreiben</Link></li>
           </ul>
@@ -93,6 +95,7 @@ export function Footer() {
             <p className="footer__titel">Hier lang</p>
             <ul className="liste-schlicht">
               <li><Link to="/blog">Blog</Link></li>
+              <li><Link to="/vorschlaege">Vorschläge</Link></li>
               <li><Link to="/#apps">Apps</Link></li>
               <li><Link to="/#haltung">Unsere Haltung</Link></li>
               <li><a href="/styleguide.html">Styleguide</a></li>

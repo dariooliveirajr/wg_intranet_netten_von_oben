@@ -6,10 +6,13 @@ import Blog from './seiten/Blog.jsx';
 import Beitrag from './seiten/Beitrag.jsx';
 import Editor from './seiten/Editor.jsx';
 import NichtGefunden from './seiten/NichtGefunden.jsx';
+import Vorschlaege from './seiten/Vorschlaege.jsx';
+import Vorschlag, { VorschlagNeu } from './seiten/Vorschlag.jsx';
 
 const SEITEN = {
   start: Start, blog: Blog, beitrag: Beitrag,
   'editor-neu': Editor, editor: Editor, 404: NichtGefunden,
+  vorschlaege: Vorschlaege, vorschlag: Vorschlag, 'vorschlag-neu': VorschlagNeu,
 };
 
 function Seite() {
