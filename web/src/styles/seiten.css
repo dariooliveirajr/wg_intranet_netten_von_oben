@@ -226,3 +226,23 @@ main { min-height: 60vh; }
 :root.matcha-modus { --bg: #5E7F2E; --rot: #6E8F3A; --rot-dunkel: #3F5A1C; }
 :root.matcha-modus body { transition: background-color 0.6s; }
 @media (prefers-reduced-motion: reduce) { :root.matcha-modus body { transition: none; } }
+
+/* Nur-Lese-Ansicht (ADR 0012) */
+.hero__logo-rahmen { position: relative; margin-bottom: var(--abstand-4); }
+.stempel {
+  display: inline-block; padding: 0.35em 0.7em;
+  font-family: var(--font-graffiti); text-transform: uppercase; letter-spacing: 0.08em; line-height: 1;
+  color: var(--rot); background: rgba(244, 236, 220, 0.82);
+  border: 0.22em double var(--rot); outline: 3px solid var(--rot); outline-offset: 3px;
+  transform: rotate(-11deg); white-space: nowrap;
+  text-shadow: 1px 0 0 rgba(168, 32, 43, 0.5);
+}
+.hero__logo-rahmen .stempel { position: absolute; left: min(17rem, 40%); bottom: 3.2rem; font-size: clamp(1.3rem, 0.8rem + 2.4vw, 2.6rem); box-shadow: 0 0 0 2px rgba(168, 32, 43, 0.25); }
+@media (max-width: 600px) { .hero__logo-rahmen .stempel { left: auto; right: 0; bottom: 0.6rem; font-size: 1.15rem; } }
+.nav .stempel--klein { background: var(--creme); }
+.stempel--klein { font-size: 0.85rem; transform: rotate(-6deg); outline-width: 2px; outline-offset: 2px; margin: 0.4rem 0.6rem; }
+.komm-vorbei { max-width: 46rem; border-left: 14px solid var(--tuerkis); }
+.komm-vorbei .klein { margin-top: var(--abstand-3); }
+.footer__stand { margin-top: var(--abstand-4); font-size: var(--schrift-klein); color: var(--tuerkis-hell); }
+.stimme__knopf--anzeige { margin: 0; cursor: default; box-shadow: none; }
+.stimme__knopf--anzeige:hover { background: #fff; }

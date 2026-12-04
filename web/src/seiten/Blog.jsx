@@ -5,6 +5,7 @@ import { Link, useNavigate, useRoute } from '../router.jsx';
 import { baueQuery } from '../lib/routes.js';
 import { seitenAnzahl } from '../lib/format.js';
 import { FehlerBox, Laden, Leer, Paginierung, PostKarte } from '../components.jsx';
+import { useNurLesen } from '../modus.jsx';
 
 export function Suchformular({ q, tag, beiSuche }) {
   const [text, setText] = useState(q);
@@ -27,6 +28,7 @@ export function Suchformular({ q, tag, beiSuche }) {
 }
 
 export function BlogListe({ daten, fehler, laedt, erneut, seite, q, tag }) {
+  const nurLesen = useNurLesen();
   if (laedt && !daten) return <Laden text="Beiträge werden geladen …" />;
   if (fehler) return <FehlerBox fehler={fehler} erneut={erneut} />;
   const gesamt = seitenAnzahl(daten.total, daten.pageSize);
@@ -34,7 +36,7 @@ export function BlogListe({ daten, fehler, laedt, erneut, seite, q, tag }) {
     return (
       <Leer titel={q || tag ? 'Nichts gefunden' : 'Noch keine Beiträge'}>
         <p>{q || tag ? 'Zu dieser Suche gibt es keine Beiträge. Probier einen anderen Begriff.' : 'Hier ist es noch still. Schreib den ersten Beitrag!'}</p>
-        {q || tag ? <Link className="btn btn--sekundaer" to="/blog">Alle Beiträge zeigen</Link> : <Link className="btn" to="/editor">Beitrag schreiben</Link>}
+        {q || tag ? <Link className="btn btn--sekundaer" to="/blog">Alle Beiträge zeigen</Link> : !nurLesen && <Link className="btn" to="/editor">Beitrag schreiben</Link>}
       </Leer>
     );
   }

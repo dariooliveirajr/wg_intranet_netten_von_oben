@@ -3,6 +3,8 @@ import { api } from '../api.js';
 import { useLaden, useTitel } from '../hooks.js';
 import { Link } from '../router.jsx';
 import { FehlerBox, Laden, Leer, PostKarte } from '../components.jsx';
+import { useNurLesen } from '../modus.jsx';
+import { KommVorbei, Stempel } from '../nurlesen.jsx';
 
 export const HALTUNG = [
   {
@@ -126,17 +128,28 @@ export function Haltung() {
 }
 
 export function Willkommen() {
+  const nurLesen = useNurLesen();
   return (
     <section className="hero" aria-labelledby="h-willkommen">
       <div className="container hero__inhalt hero__raster">
         <div className="hero__haupt">
-          <h1 id="h-willkommen" className="hero__h1">
-            <img className="hero__logo" src="/logo-transparent.svg" alt="Die Netten von Oben" width="544" height="340" />
-          </h1>
-          <p className="hero__text">
-            Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert.
-            Schreib einen Beitrag, lies, was die anderen so treiben, und bring Deine Ideen mit.
-          </p>
+          <div className="hero__logo-rahmen">
+            <h1 id="h-willkommen" className="hero__h1">
+              <img className="hero__logo" src="/logo-transparent.svg" alt="Die Netten von Oben" width="544" height="340" />
+            </h1>
+            {nurLesen && <Stempel />}
+          </div>
+          {nurLesen ? (
+            <p className="hero__text">
+              Willkommen im Intranet unserer WG, heute ausnahmsweise auch für Dich da draußen. Lies, was oben im Haus so passiert,
+              was wir uns vorgenommen haben und worüber wir gerade streiten. Anfassen ist nicht, nur gucken.
+            </p>
+          ) : (
+            <p className="hero__text">
+              Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert.
+              Schreib einen Beitrag, lies, was die anderen so treiben, und bring Deine Ideen mit.
+            </p>
+          )}
           <div className="zeile">
             <Link className="btn" to="/blog">Zum Blog</Link>
             <a className="btn btn--sekundaer" href="#apps">Alle Apps</a>
@@ -164,12 +177,15 @@ export function AppsAbschnitt({ apps, fehler, laedt, erneut }) {
 }
 
 export function NeuesteBeitraege({ daten, fehler, laedt, erneut }) {
+  const nurLesen = useNurLesen();
   return (
     <section className="abschnitt container" aria-labelledby="h-neu">
       <h2 id="h-neu" className="graffiti">Neu im Blog</h2>
       {laedt ? <Laden text="Beiträge werden geladen …" />
         : fehler ? <FehlerBox fehler={fehler} erneut={erneut} />
-        : !daten?.posts?.length ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.</p><Link className="btn" to="/editor">Beitrag schreiben</Link></Leer>
+        : !daten?.posts?.length ? (nurLesen
+          ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Wir sind wohl gerade beim Pilates.</p></Leer>
+          : <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.</p><Link className="btn" to="/editor">Beitrag schreiben</Link></Leer>)
         : (
           <>
             <div className="raster">{daten.posts.slice(0, 3).map((p) => <PostKarte key={p.id} post={p} />)}</div>
@@ -182,11 +198,13 @@ export function NeuesteBeitraege({ daten, fehler, laedt, erneut }) {
 
 export default function Start() {
   useTitel('');
+  const nurLesen = useNurLesen();
   const apps = useLaden(() => api.apps(), []);
   const posts = useLaden(() => api.posts({ page: 1 }), []);
   return (
     <>
       <Willkommen />
+      {nurLesen && <section className="abschnitt container" aria-label="Mitmachen"><KommVorbei /></section>}
       <NeuesteBeitraege {...posts} erneut={posts.neuLaden} />
       <AppsAbschnitt apps={apps.daten} fehler={apps.fehler} laedt={apps.laedt} erneut={apps.neuLaden} />
       <Alternativ />

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useRoute } from './router.jsx';
 import { useModeration } from './auth.jsx';
 import { Meldung } from './components.jsx';
+import { useNurLesen } from './modus.jsx';
+import { Stand, Stempel } from './nurlesen.jsx';
 
 const AKTIV = {
   start: ['start'],
@@ -13,6 +15,7 @@ function aktiv(route, key) { return AKTIV[key].includes(route.name) ? { 'aria-cu
 
 export function Navigation() {
   const route = useRoute();
+  const nurLesen = useNurLesen();
   const [offen, setOffen] = useState(false);
   useEffect(() => { setOffen(false); }, [route.pfad]);
 
@@ -32,7 +35,9 @@ export function Navigation() {
             <li><Link className="nav__link" to="/blog" {...aktiv(route, 'blog')}>Blog</Link></li>
             <li><Link className="nav__link" to="/vorschlaege" {...aktiv(route, 'vorschlaege')}>Vorschläge</Link></li>
             <li><Link className="nav__link" to="/#apps">Apps</Link></li>
-            <li><Link className="btn nav__schreiben" to="/editor" {...aktiv(route, 'schreiben')}>Beitrag schreiben</Link></li>
+            {nurLesen
+              ? <li><Stempel klein /></li>
+              : <li><Link className="btn nav__schreiben" to="/editor" {...aktiv(route, 'schreiben')}>Beitrag schreiben</Link></li>}
           </ul>
         </nav>
       </div>
@@ -83,6 +88,7 @@ export function ModerationZugang() {
 }
 
 export function Footer() {
+  const nurLesen = useNurLesen();
   return (
     <footer className="footer">
       <div className="container">
@@ -107,7 +113,7 @@ export function Footer() {
           </div>
         </div>
         <p className="footer__klein">Gemalt, gebaut und gepflegt von den Netten von Oben.</p>
-        <ModerationZugang />
+        {nurLesen ? <Stand /> : <ModerationZugang />}
       </div>
     </footer>
   );

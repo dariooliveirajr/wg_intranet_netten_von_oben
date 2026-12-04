@@ -6,6 +6,7 @@ import { Link, useNavigate, useRoute } from '../router.jsx';
 import { baueQuery } from '../lib/routes.js';
 import { seitenAnzahl } from '../lib/format.js';
 import { Datum, FehlerBox, Laden, Leer, Meldung } from '../components.jsx';
+import { useNurLesen } from '../modus.jsx';
 
 export const STATUS_TEXT = { offen: 'Offen', geplant: 'Geplant', erledigt: 'Erledigt', abgelehnt: 'Abgelehnt' };
 const REITER = [['offen', 'Offen'], ['geschlossen', 'Geschlossen'], ['alle', 'Alle']];
@@ -20,6 +21,21 @@ export function StatusMarke({ status }) {
  * Ändert die Anzeige sofort und nimmt sie zurück, wenn der Server ablehnt.
  */
 export function StimmKnopf({ vorschlag, gross = false }) {
+  if (useNurLesen()) {
+    const n = vorschlag.votes;
+    return (
+      <div className={`stimme${gross ? ' stimme--gross' : ''}`}>
+        <p className="stimme__knopf stimme__knopf--anzeige" aria-label={`${n} ${n === 1 ? 'Stimme' : 'Stimmen'}`} title="Abstimmen geht nur bei uns im WLAN">
+          <span className="stimme__pfeil" aria-hidden="true">▲</span>
+          <span className="stimme__zahl" aria-hidden="true">{n}</span>
+        </p>
+      </div>
+    );
+  }
+  return <StimmKnopfLive vorschlag={vorschlag} gross={gross} />;
+}
+
+function StimmKnopfLive({ vorschlag, gross }) {
   const [stand, setStand] = useState({ votes: vorschlag.votes, voted: vorschlag.voted });
   const [sendet, setSendet] = useState(false);
   const [fehler, setFehler] = useState('');
@@ -76,6 +92,7 @@ export function VorschlagZeile({ vorschlag }) {
 }
 
 export function VorschlagListe({ daten, fehler, laedt, erneut, filter }) {
+  const nurLesen = useNurLesen();
   if (laedt && !daten) return <Laden text="Vorschläge werden geladen …" />;
   if (fehler) return <FehlerBox fehler={fehler} erneut={erneut} />;
   const gesamt = seitenAnzahl(daten.total, daten.pageSize);
@@ -93,7 +110,7 @@ export function VorschlagListe({ daten, fehler, laedt, erneut, filter }) {
       {!daten.suggestions.length ? (
         <Leer titel={filter.q ? 'Nichts gefunden' : daten.zustand === 'geschlossen' ? 'Noch nichts erledigt' : 'Noch keine Vorschläge'}>
           <p>{filter.q ? 'Zu dieser Suche gibt es keine Vorschläge.' : 'Hast Du eine Idee für die WG oder das Intranet? Schlag sie vor, die anderen können abstimmen und mitdiskutieren.'}</p>
-          <Link className="btn" to="/vorschlaege/neu">Vorschlag machen</Link>
+          {!nurLesen && <Link className="btn" to="/vorschlaege/neu">Vorschlag machen</Link>}
         </Leer>
       ) : (
         <ul className="vorschlag-liste liste-schlicht">
@@ -123,16 +140,23 @@ export default function Vorschlaege() {
   useTitel('Vorschläge');
   const l = useLaden(() => api.vorschlaege({ page, zustand, sort, q }), [page, zustand, sort, q]);
   const filter = { zustand, sort, q };
+  const nurLesen = useNurLesen();
 
   return (
     <div className="container abschnitt seite">
       <div className="seite__kopf">
         <h1 className="graffiti">Vorschläge</h1>
-        <Link className="btn" to="/vorschlaege/neu">Vorschlag machen</Link>
+        {!nurLesen && <Link className="btn" to="/vorschlaege/neu">Vorschlag machen</Link>}
       </div>
-      <p className="seite__einleitung">
-        Was soll sich in der WG oder im Intranet ändern? Stimm mit ▲ für die Ideen, die Dir wichtig sind. Was die meisten Stimmen hat, steht oben.
-      </p>
+      {nurLesen ? (
+        <p className="seite__einleitung">
+          Was wir in der WG und im Intranet ändern wollen, sortiert nach Stimmen. Mitstimmen kannst Du nur bei uns im WLAN, also komm vorbei.
+        </p>
+      ) : (
+        <p className="seite__einleitung">
+          Was soll sich in der WG oder im Intranet ändern? Stimm mit ▲ für die Ideen, die Dir wichtig sind. Was die meisten Stimmen hat, steht oben.
+        </p>
+      )}
       <form className="blog-filter" role="search" onSubmit={(e) => { e.preventDefault(); navigate(`/vorschlaege${baueQuery({ zustand, sort, q: text.trim() })}`); }}>
         <div className="formular-feld">
           <label htmlFor="vs-suche">Vorschläge durchsuchen</label>

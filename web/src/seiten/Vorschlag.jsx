@@ -9,6 +9,8 @@ import { Markdown } from '../markdown.jsx';
 import { holeName, holeToken, merkeName, merkeToken, vergissToken } from '../lib/token.js';
 import { STATUS_TEXT, StatusMarke, StimmKnopf } from './Vorschlaege.jsx';
 import NichtGefunden from './NichtGefunden.jsx';
+import { useNurLesen } from '../modus.jsx';
+import { KommVorbei } from '../nurlesen.jsx';
 
 export const tokenSchluessel = { vorschlag: (id) => `vorschlag:${id}`, kommentar: (id) => `kommentar:${id}` };
 
@@ -213,6 +215,7 @@ export default function Vorschlag() {
   const { params } = useRoute();
   const navigate = useNavigate();
   const { admin } = useModeration();
+  const nurLesen = useNurLesen();
   const l = useLaden(() => api.vorschlag(params.id), [params.id]);
   const [v, setV] = useState(null);
   const [bearbeiten, setBearbeiten] = useState(false);
@@ -224,14 +227,14 @@ export default function Vorschlag() {
   useTitel(v?.title || 'Vorschlag');
 
   const id = v?.id;
-  useEffect(() => { if (id !== undefined) setToken(holeToken(tokenSchluessel.vorschlag(id))); }, [id]);
+  useEffect(() => { if (id !== undefined && !nurLesen) setToken(holeToken(tokenSchluessel.vorschlag(id))); }, [id, nurLesen]);
   const kommentarIds = v ? v.comments.map((c) => c.id).join(',') : '';
   useEffect(() => {
-    if (!kommentarIds) return;
+    if (!kommentarIds || nurLesen) return;
     const t = {};
     for (const kid of kommentarIds.split(',')) { if (holeToken(tokenSchluessel.kommentar(kid))) t[kid] = true; }
     setKommentarTokens(t);
-  }, [kommentarIds]);
+  }, [kommentarIds, nurLesen]);
   // Sprung zur Diskussion, sobald sie gerendert ist (Link aus der Liste).
   useEffect(() => {
     if (id !== undefined && window.location.hash === '#diskussion') document.getElementById('diskussion')?.scrollIntoView();
@@ -275,13 +278,15 @@ export default function Vorschlag() {
   );
   return (
     <div className="container--text abschnitt seite">
-      <VorschlagAnsicht vorschlag={v} darfAendern={!!token || admin} admin={admin} kommentarTokens={kommentarTokens}
+      <VorschlagAnsicht vorschlag={v} darfAendern={!nurLesen && (!!token || admin)} admin={admin && !nurLesen} kommentarTokens={kommentarTokens}
         aktionen={aktionen} beiKommentarLoeschen={kommentarLoeschen} />
       {!(token || admin) && fehler && <Meldung art="fehler">{fehler}</Meldung>}
-      <KommentarFormular vorschlagId={v.id} beiNeu={(k) => {
-        setKommentarTokens((t) => ({ ...t, [k.id]: true }));
-        setV((alt) => ({ ...alt, comments: [...alt.comments, k], commentCount: alt.commentCount + 1 }));
-      }} />
+      {nurLesen ? <KommVorbei ebene={3} titel="Mitdiskutieren? Komm vorbei!" /> : (
+        <KommentarFormular vorschlagId={v.id} beiNeu={(k) => {
+          setKommentarTokens((t) => ({ ...t, [k.id]: true }));
+          setV((alt) => ({ ...alt, comments: [...alt.comments, k], commentCount: alt.commentCount + 1 }));
+        }} />
+      )}
     </div>
   );
 }

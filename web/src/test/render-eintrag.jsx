@@ -15,3 +15,4 @@ export { VorschlagListe, VorschlagZeile, StimmKnopf, StatusMarke } from '../seit
 export { VorschlagAnsicht, VorschlagFormular, DiskussionsEintrag } from '../seiten/Vorschlag.jsx';
 export { Alternativ, ALTERNATIV } from '../seiten/Start.jsx';
 export * as Spass from '../lib/spass.js';
+export * as Snapshot from '../lib/snapshot.js';

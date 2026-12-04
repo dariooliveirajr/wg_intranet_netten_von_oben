@@ -1,14 +1,20 @@
 // Build: bündelt web/src/main.jsx nach web/dist (esbuild), siehe ADR 0003.
+// Nur-Lese-Ansicht (ADR 0012): --readonly --snapshot <Ordner aus server/export.js> baut nach web/dist-readonly,
+// legt die exportierten Daten dazu und schreibt _headers für Cloudflare Pages.
 import { build, context } from 'esbuild';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const wurzel = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(wurzel, 'web/src');
 const pub = join(wurzel, 'web/public');
-const dist = join(wurzel, 'web/dist');
 const watch = process.argv.includes('--watch');
+const nurLesen = process.argv.includes('--readonly');
+const snapshotArg = process.argv.indexOf('--snapshot');
+const snapshot = snapshotArg > -1 ? process.argv[snapshotArg + 1] : null;
+if (nurLesen && !snapshot) { console.error('--readonly braucht --snapshot <Ordner> (siehe server/export.js).'); process.exit(2); }
+const dist = join(wurzel, nurLesen ? 'web/dist-readonly' : 'web/dist');
 const CSS = ['tokens', 'base', 'components', 'seiten'];
 
 const indexHtml = `<!doctype html>
@@ -18,7 +24,7 @@ const indexHtml = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#6E1219">
 <title>Die Netten von Oben</title>
-<meta name="description" content="Das Intranet der WG „Die Netten von Oben“: Blog, Apps und Neuigkeiten.">
+<meta name="description" content="Das Intranet der WG „Die Netten von Oben“: Blog, Apps und Neuigkeiten.">${nurLesen ? '\n<meta name="robots" content="noindex, nofollow">' : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
 </head>
@@ -55,6 +61,28 @@ async function statisch() {
     await writeFile(sg, html);
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
   await writeFile(join(dist, 'index.html'), indexHtml);
+  if (nurLesen) await nurLeseDateien();
+}
+
+// Gleiche Sicherheits-Header wie der Server (server/app.js), dazu: nicht indexieren. Daten nie lange cachen.
+const HEADERS = `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'
+  X-Robots-Tag: noindex, nofollow
+/daten/*
+  Cache-Control: no-cache
+`;
+
+async function nurLeseDateien() {
+  const quelle = resolve(snapshot);
+  for (const teil of ['daten', 'uploads']) {
+    try { await cp(join(quelle, teil), join(dist, teil), { recursive: true }); }
+    catch (e) { throw new Error(`Schnappschuss unvollständig, ${teil}/ fehlt in ${quelle}: ${e.message}`); }
+  }
+  await writeFile(join(dist, '_headers'), HEADERS);
+  await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 }
 
 const optionen = {
@@ -67,7 +95,7 @@ const optionen = {
   format: 'iife',
   target: ['es2020'],
   loader: { '.svg': 'dataurl' },
-  define: { 'process.env.NODE_ENV': '"production"' },
+  define: { 'process.env.NODE_ENV': '"production"', __WG_READONLY__: nurLesen ? 'true' : 'false' },
   logLevel: 'info',
 };
 
