@@ -66,6 +66,36 @@ export const MIGRATIONS = [
   );
   CREATE INDEX idx_slug_redirects_post ON slug_redirects(post_id);
   `,
+  // 3 (ADR 0011): Vorschläge mit Stimmen und Diskussion.
+  `
+  CREATE TABLE suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    author_name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'geplant', 'erledigt', 'abgelehnt')),
+    edit_token_hash TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_suggestions_created ON suggestions(created_at DESC, id DESC);
+  CREATE TABLE suggestion_votes (
+    suggestion_id INTEGER NOT NULL REFERENCES suggestions(id) ON DELETE CASCADE,
+    voter_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (suggestion_id, voter_hash)
+  );
+  CREATE TABLE suggestion_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    suggestion_id INTEGER NOT NULL REFERENCES suggestions(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL DEFAULT 'kommentar' CHECK (kind IN ('kommentar', 'status')),
+    author_name TEXT NOT NULL,
+    body TEXT NOT NULL,
+    edit_token_hash TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_suggestion_comments_suggestion ON suggestion_comments(suggestion_id, created_at, id);
+  `,
 ];
 
 export function migrate(db) {

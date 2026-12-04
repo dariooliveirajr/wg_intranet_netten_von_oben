@@ -22,6 +22,7 @@ export async function startInstance(opts = {}) {
     adminPassword: ADMIN_PASSWORD,
     postsMaxPerHour: 1000,
     uploadsMaxPerHour: 1000,
+    votesMaxPerHour: 1000,
     ...opts.app,
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

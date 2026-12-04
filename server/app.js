@@ -7,6 +7,7 @@ import { createAuth } from './auth.js';
 import { createRouter, HttpError, sendJson } from './router.js';
 import { registerPosts } from './posts.js';
 import { registerUploads } from './uploads.js';
+import { registerSuggestions } from './suggestions.js';
 import { createStatic } from './static.js';
 import { createLimiter } from './limiter.js';
 import { DIR_LIMIT_STANDARD } from './uploads.js';
@@ -30,6 +31,7 @@ export function createApp({
   loginWindowMs = 15 * 60 * 1000,
   postsMaxPerHour = 10,
   uploadsMaxPerHour = 30,
+  votesMaxPerHour = 300,
   rateWindowMs = 60 * 60 * 1000,
   uploadDirMaxBytes = DIR_LIMIT_STANDARD,
 } = {}) {
@@ -47,6 +49,11 @@ export function createApp({
     windowMs: rateWindowMs,
     message: 'Du hast gerade sehr viele Bilder hochgeladen. Bitte warte etwas und versuch es später noch einmal.',
   });
+  const voteLimiter = createLimiter({
+    max: votesMaxPerHour,
+    windowMs: rateWindowMs,
+    message: 'Du hast gerade sehr oft abgestimmt. Bitte warte etwas und versuch es später noch einmal.',
+  });
   const router = createRouter();
 
   router.add('GET', '/api/health', (ctx) => sendJson(ctx.res, 200, { ok: true }));
@@ -62,6 +69,7 @@ export function createApp({
   });
   auth.register(router);
   registerPosts(router, { db, postLimiter });
+  registerSuggestions(router, { db, postLimiter, voteLimiter });
   const uploads = registerUploads(router, { dataDir, uploadLimiter, dirMaxBytes: uploadDirMaxBytes });
   const serveStatic = createStatic(webDir);
 

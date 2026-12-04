@@ -10,6 +10,7 @@ const server = createApp({
   dataDir,
   postsMaxPerHour: zahl('WG_POSTS_PRO_STUNDE'),
   uploadsMaxPerHour: zahl('WG_UPLOADS_PRO_STUNDE'),
+  votesMaxPerHour: zahl('WG_STIMMEN_PRO_STUNDE'),
   uploadDirMaxBytes: uploadMb === undefined ? undefined : uploadMb * 1024 * 1024,
 });
 server.listen(port, host, () => {
