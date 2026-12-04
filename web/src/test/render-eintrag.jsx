@@ -11,3 +11,8 @@ export { ModerationZugang } from '../layout.jsx';
 export * as Token from '../lib/token.js';
 export { EditorFormular, Schreibhinweis } from '../seiten/Editor.jsx';
 export { AppsAbschnitt, NeuesteBeitraege, Haltung, Willkommen } from '../seiten/Start.jsx';
+export { VorschlagListe, VorschlagZeile, StimmKnopf, StatusMarke } from '../seiten/Vorschlaege.jsx';
+export { VorschlagAnsicht, VorschlagFormular, DiskussionsEintrag } from '../seiten/Vorschlag.jsx';
+export { Alternativ, ALTERNATIV } from '../seiten/Start.jsx';
+export * as Spass from '../lib/spass.js';
+export * as Snapshot from '../lib/snapshot.js';

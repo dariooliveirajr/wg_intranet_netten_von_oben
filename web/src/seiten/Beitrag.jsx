@@ -7,6 +7,7 @@ import { Datum, FehlerBox, Laden, Meldung, Tags } from '../components.jsx';
 import { Markdown } from '../markdown.jsx';
 import { bearbeitenLink, holeToken, merkeToken, tokenAusHash, vergissToken } from '../lib/token.js';
 import NichtGefunden from './NichtGefunden.jsx';
+import { useNurLesen } from '../modus.jsx';
 
 export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearbeitungslink = '', beiLoeschen, loeschFehler, loescht }) {
   const [frage, setFrage] = useState(false);
@@ -54,6 +55,7 @@ export default function Beitrag() {
   const { params } = useRoute();
   const navigate = useNavigate();
   const { admin } = useModeration();
+  const nurLesen = useNurLesen();
   const l = useLaden(() => api.post(params.slug), [params.slug]);
   const [token, setToken] = useState(() => '');
   const [loescht, setLoescht] = useState(false);
@@ -70,7 +72,7 @@ export default function Beitrag() {
   // Token aus dem Bearbeitungslink übernehmen (und aus der Adresszeile entfernen) oder aus dem Speicher lesen.
   const id = post?.id;
   useEffect(() => {
-    if (id === undefined) return;
+    if (id === undefined || nurLesen) return;
     const ausLink = tokenAusHash(window.location.hash);
     if (ausLink) {
       merkeToken(id, ausLink);
@@ -79,13 +81,13 @@ export default function Beitrag() {
     } else {
       setToken(holeToken(id));
     }
-  }, [id]);
+  }, [id, nurLesen]);
 
   if (umleitung || (l.laedt && !l.daten)) return <div className="container abschnitt"><Laden text="Beitrag wird geladen …" /></div>;
   if (l.fehler?.status === 404) return <NichtGefunden text="Diesen Beitrag gibt es nicht, oder er wurde gelöscht." />;
   if (l.fehler) return <div className="container abschnitt"><FehlerBox fehler={l.fehler} erneut={l.neuLaden} /></div>;
 
-  const darfAendern = !!token || admin;
+  const darfAendern = !nurLesen && (!!token || admin);
   const loeschen = async () => {
     setLoescht(true); setLoeschFehler('');
     try { await api.postLoeschen(post.id, token); vergissToken(post.id); navigate('/blog'); }
@@ -97,7 +99,7 @@ export default function Beitrag() {
         post={post}
         darfAendern={darfAendern}
         ausModeration={admin && !token}
-        bearbeitungslink={token ? bearbeitenLink(post.slug, token, window.location.origin) : ''}
+        bearbeitungslink={token && !nurLesen ? bearbeitenLink(post.slug, token, window.location.origin) : ''}
         beiLoeschen={loeschen}
         loeschFehler={loeschFehler}
         loescht={loescht}

@@ -47,6 +47,29 @@ Rollback von Hand: `Set-ItemProperty IIS:\Sites\wg-intranet -Name physicalPath -
 
 Hinweis: Hinter IIS kommen alle Anfragen von `127.0.0.1`, die Limits pro IP gelten gemeinsam (deshalb dort erhöht).
 
+## Nur-Lese-Ansicht für Freund:innen (ADR 0012)
+Ein Schnappschuss von Blog und Vorschlägen (mit Fotos, ohne Standortdaten) liegt auf Cloudflare Pages, sichtbar nur für E-Mail-Adressen, die in Cloudflare Access erlaubt sind. Mitmachen geht weiter nur im WLAN.
+
+**Einmalig bei Cloudflare** (kostenloses Konto):
+1. *Workers & Pages* → *Create* → *Pages* → *Direct Upload*, Projektname `wg-netten-von-oben` (oder ein anderer, dann `-ProjectName` mitgeben). Produktionszweig `main`.
+2. *Zero Trust* einrichten (Free-Plan; kann eine Zahlungsart verlangen). *Settings → Authentication*: **One-time PIN** aktivieren.
+3. *Access → Applications → Add → Self-hosted*: Domain `wg-netten-von-oben.pages.dev` (und `*.wg-netten-von-oben.pages.dev` für Vorschau-Uploads). Sitzungsdauer: das Maximum (1 Monat). Policy *Allow* mit *Emails*: die Adressen der Freund:innen. Prüfen, dass eine fremde Adresse abgewiesen wird.
+4. *My Profile → API Tokens*: Token mit nur **Account → Cloudflare Pages → Edit**. Dazu die *Account ID* notieren. Beides nie ins Repository.
+
+**Veröffentlichen** (Windows, siehe unten; auf Linux entsprechend mit `npm run export` und `npm run build:readonly`):
+```powershell
+# auf dem Server (App läuft, Release mit server\export.js):
+.\deploy\windows\Export-WgSnapshot.ps1          # → D:\AppData\wg-intranet\snapshot.zip
+# auf dem Build-Rechner, ZIP dorthin kopiert:
+$env:CLOUDFLARE_API_TOKEN = '...'; $env:CLOUDFLARE_ACCOUNT_ID = '...'
+.\deploy\windows\Publish-WgSnapshot.ps1 -SnapshotZip .\snapshot.zip
+```
+Im Homelab macht das `scripts/host/Publish-WgSnapshot.ps1` in einem Schritt und auf Wunsch täglich.
+
+**Prüfen:** Adresse im privaten Fenster öffnen → Code-Abfrage von Cloudflare → Startseite mit Stempel „Nur Lesezugriff“, Fotos sichtbar, kein „Beitrag schreiben“, im Footer der Stand.
+
+**Jemanden entfernen:** Adresse aus der Access-Policy löschen; laufende Sitzungen unter *Zero Trust → My Team → Users* widerrufen.
+
 ## Moderation statt Nutzerkonten
 Es gibt keine Konten (ADR 0009). Alle im WLAN, auch Gäste, schreiben ohne Anmeldung, Beiträge sind sofort sichtbar. Zum Löschen oder Ändern fremder Beiträge gibt es die Moderation mit einem gemeinsamen Passwort. Sie ist nur an, wenn `WG_ADMIN_PASSWORD` gesetzt ist:
 
@@ -57,7 +80,7 @@ Dann erscheint im Footer der Link „Moderation“. Mit dem Passwort melden sich
 
 Ohne gesetztes Passwort kann niemand fremde Beiträge löschen, außer direkt in der Datenbank. Setze es also vor dem Start in der WG.
 
-**Spam und Missbrauch:** Jede Person im WLAN kann posten. Der Schutz sind Limits pro IP (Standard 10 Beiträge und 30 Bilder pro Stunde, `WG_POSTS_PRO_STUNDE`, `WG_UPLOADS_PRO_STUNDE`) und eine Obergrenze für den Upload-Ordner (500 MB, `WG_UPLOAD_MAX_MB`, danach Status 507). Die Limits zählen im Speicher und werden bei einem Neustart zurückgesetzt. Sehen alle Geräte durch Proxy oder NAT dieselbe IP, gelten sie gemeinsam; dann die Werte erhöhen. Moderiert wird nachträglich.
+**Spam und Missbrauch:** Jede Person im WLAN kann posten. Der Schutz sind Limits pro IP (Standard 10 Beiträge und 30 Bilder pro Stunde, `WG_POSTS_PRO_STUNDE`, `WG_UPLOADS_PRO_STUNDE`; Vorschläge und Kommentare zählen zu den Beiträgen, Stimmen haben ein eigenes Limit von 300 pro Stunde, `WG_STIMMEN_PRO_STUNDE`) und eine Obergrenze für den Upload-Ordner (500 MB, `WG_UPLOAD_MAX_MB`, danach Status 507). Die Limits zählen im Speicher und werden bei einem Neustart zurückgesetzt. Sehen alle Geräte durch Proxy oder NAT dieselbe IP, gelten sie gemeinsam; dann die Werte erhöhen. Moderiert wird nachträglich.
 
 **Bearbeiten ohne Konto:** Wer schreibt, bekommt einen geheimen Bearbeitungstoken, der im Browser gespeichert wird (mit Link `/beitrag/<slug>#bearbeiten=<token>` auf andere Geräte übertragbar). Ist er weg, hilft nur die Moderation. Beiträge aus der Zeit vor den Konten (Migration) haben keinen Token und sind nur per Moderation änderbar. Alte Entwürfe bleiben unsichtbar in der Datenbank (`published = 0`); wer sie veröffentlichen will: `UPDATE posts SET published = 1 WHERE id = ...`. Bilder gelöschter Beiträge bleiben in `uploads/`, bei Bedarf manuell aufräumen.
 

@@ -8,3 +8,5 @@ e2e/screenshots/
 
 # Windows-Release-Pakete (deploy/windows/New-WgRelease.ps1)
 release/
+web/dist-readonly/
+snapshot/

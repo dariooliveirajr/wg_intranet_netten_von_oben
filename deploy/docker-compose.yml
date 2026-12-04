@@ -22,6 +22,7 @@ services:
       # Optionale Limits pro IP und Stunde sowie Upload-Ordner in MB:
       # WG_POSTS_PRO_STUNDE: 10
       # WG_UPLOADS_PRO_STUNDE: 30
+      # WG_STIMMEN_PRO_STUNDE: 300
       # WG_UPLOAD_MAX_MB: 500
     volumes:
       - wg-daten:/data

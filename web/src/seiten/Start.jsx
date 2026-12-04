@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { api } from '../api.js';
 import { useLaden, useTitel } from '../hooks.js';
 import { Link } from '../router.jsx';
 import { FehlerBox, Laden, Leer, PostKarte } from '../components.jsx';
+import { useNurLesen } from '../modus.jsx';
+import { KommVorbei, Stempel } from '../nurlesen.jsx';
 
 export const HALTUNG = [
   {
@@ -25,6 +28,68 @@ export const HALTUNG = [
     text: 'Egal woher, egal mit welchem Pass, egal ob mit oder ohne Geld im Portemonnaie. Wir teilen Essen, Platz und Zeit, so gut es geht, und niemand soll bei uns das Gefühl haben, nicht dazuzugehören.',
   },
 ];
+
+/** Selbstironie: ehrliche Selbstauskunft, mit Kleingedrucktem zum Aufklappen. */
+export const ALTERNATIV = [
+  {
+    id: 'secondhand', sticker: 'Secondhand-Liebe', farbe: 'tuerkis',
+    text: 'Wir kaufen fast alles secondhand: vom Flohmarkt, aus dem Umsonstladen, von Kleinanzeigen. Nachhaltig, günstig und mit Geschichte.',
+    klein: 'Manche von uns würden trotzdem sehr gern mal 300 € für eine Jacke ausgeben. Nur so, zum Ausprobieren.',
+  },
+  {
+    id: 'vegan', sticker: 'Wir versuchen vegan', farbe: 'creme',
+    text: 'Hafermilch, Linsen und Tofu: Die WG lebt vegan, fast. Unser ITler isst noch Fleisch. Es tut ihm wirklich leid, und er arbeitet daran, sich unserem alternativen Lifestyle anzupassen.',
+    klein: 'Aktueller Stand: Er hat Tofu probiert. Zweimal. Wir sind stolz auf ihn.',
+  },
+  {
+    id: 'musik', sticker: 'Musikgeschmack: Regie', farbe: 'schwarz',
+    text: 'Wer bei uns Musik auflegt, entscheidet die Stimmung. Wenn unser Regisseur dran ist, wird es experimentell: Walgesänge, isländischer Free Jazz, eine Band aus drei Leuten und einem Staubsauger.',
+    klein: 'Er sagt, man muss es „im Kontext“ hören. Wir warten noch auf den Kontext.',
+  },
+  {
+    id: 'pasta', sticker: 'Chef de Pasta', farbe: 'rot',
+    text: 'Unser Regisseur kocht jeden Tag Pasta. Aber nie einfach nur Pasta: Es gibt Trüffelöl, 36 Monate gereiften Parmesan und Pilze, die er selbst im Wald gesammelt hat. Dazu inszeniert er das ganze Ambiente: warmes, gedimmtes Licht statt Deckenlampe, und im Hintergrund läuft seine komische Musik.',
+    klein: 'Jeder Teller ist eine Premiere, jeder Löffel ein Auftritt. So macht das eine Diva.',
+  },
+  {
+    id: 'berufe', sticker: 'Kreative WG', farbe: 'tuerkis',
+    text: 'Hier wohnen Kostümdesign, Schauspiel, Regie, Anthropologie und eine Prise IT. Zusammen könnten wir einen Film über eine WG drehen, inklusive Kostümen, Feldforschung und einer eigenen Website.',
+    klein: 'Die Website gibt es schon. Du bist gerade drauf.',
+  },
+  {
+    id: 'matcha', sticker: 'Pilates & Matcha', farbe: 'rot',
+    text: 'Wir gehen im Belgischen Viertel zum Pilates und trinken danach Matcha. Ob das ein Widerspruch ist? Wir nennen es Lifestyle.',
+    klein: 'Hafer-Matcha-Latte, extra Schaum. Wir geben uns Mühe.',
+  },
+];
+
+function AlternativKarte({ eintrag }) {
+  const [offen, setOffen] = useState(false);
+  const id = `klein-${eintrag.id}`;
+  return (
+    <li className="karte alternativ__karte">
+      <p className={`sticker sticker--${eintrag.farbe}`}>{eintrag.sticker}</p>
+      <p>{eintrag.text}</p>
+      <button type="button" className="alternativ__knopf" aria-expanded={offen} aria-controls={id} onClick={() => setOffen((o) => !o)}>
+        {offen ? 'Kleingedrucktes zuklappen' : 'Kleingedrucktes'}
+      </button>
+      <p id={id} className="alternativ__klein" hidden={!offen}>{eintrag.klein}</p>
+    </li>
+  );
+}
+
+export function Alternativ() {
+  return (
+    <section className="abschnitt container alternativ" id="alternativ" aria-labelledby="h-alternativ">
+      <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
+      <p className="seite__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern.</p>
+      <ul className="raster liste-schlicht alternativ__liste">
+        {ALTERNATIV.map((e) => <AlternativKarte key={e.id} eintrag={e} />)}
+      </ul>
+      <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Überraschungen versteckt. Viel Spaß beim Suchen!</p>
+    </section>
+  );
+}
 
 export function AppKachel({ app }) {
   const extern = /^https?:/i.test(app.url || '');
@@ -63,17 +128,28 @@ export function Haltung() {
 }
 
 export function Willkommen() {
+  const nurLesen = useNurLesen();
   return (
     <section className="hero" aria-labelledby="h-willkommen">
       <div className="container hero__inhalt hero__raster">
         <div className="hero__haupt">
-          <h1 id="h-willkommen" className="hero__h1">
-            <img className="hero__logo" src="/logo-transparent.svg" alt="Die Netten von Oben" width="544" height="340" />
-          </h1>
-          <p className="hero__text">
-            Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert.
-            Schreib einen Beitrag, lies, was die anderen so treiben, und bring Deine Ideen mit.
-          </p>
+          <div className="hero__logo-rahmen">
+            <h1 id="h-willkommen" className="hero__h1">
+              <img className="hero__logo" src="/logo-transparent.svg" alt="Die Netten von Oben" width="544" height="340" />
+            </h1>
+            {nurLesen && <Stempel />}
+          </div>
+          {nurLesen ? (
+            <p className="hero__text">
+              Willkommen im Intranet unserer WG, heute ausnahmsweise auch für Dich da draußen. Lies, was oben im Haus so passiert,
+              was wir uns vorgenommen haben und worüber wir gerade streiten. Anfassen ist nicht, nur gucken.
+            </p>
+          ) : (
+            <p className="hero__text">
+              Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert.
+              Schreib einen Beitrag, lies, was die anderen so treiben, und bring Deine Ideen mit.
+            </p>
+          )}
           <div className="zeile">
             <Link className="btn" to="/blog">Zum Blog</Link>
             <a className="btn btn--sekundaer" href="#apps">Alle Apps</a>
@@ -101,12 +177,15 @@ export function AppsAbschnitt({ apps, fehler, laedt, erneut }) {
 }
 
 export function NeuesteBeitraege({ daten, fehler, laedt, erneut }) {
+  const nurLesen = useNurLesen();
   return (
     <section className="abschnitt container" aria-labelledby="h-neu">
       <h2 id="h-neu" className="graffiti">Neu im Blog</h2>
       {laedt ? <Laden text="Beiträge werden geladen …" />
         : fehler ? <FehlerBox fehler={fehler} erneut={erneut} />
-        : !daten?.posts?.length ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.</p><Link className="btn" to="/editor">Beitrag schreiben</Link></Leer>
+        : !daten?.posts?.length ? (nurLesen
+          ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Wir sind wohl gerade beim Pilates.</p></Leer>
+          : <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.</p><Link className="btn" to="/editor">Beitrag schreiben</Link></Leer>)
         : (
           <>
             <div className="raster">{daten.posts.slice(0, 3).map((p) => <PostKarte key={p.id} post={p} />)}</div>
@@ -119,13 +198,16 @@ export function NeuesteBeitraege({ daten, fehler, laedt, erneut }) {
 
 export default function Start() {
   useTitel('');
+  const nurLesen = useNurLesen();
   const apps = useLaden(() => api.apps(), []);
   const posts = useLaden(() => api.posts({ page: 1 }), []);
   return (
     <>
       <Willkommen />
+      {nurLesen && <section className="abschnitt container" aria-label="Mitmachen"><KommVorbei /></section>}
       <NeuesteBeitraege {...posts} erneut={posts.neuLaden} />
       <AppsAbschnitt apps={apps.daten} fehler={apps.fehler} laedt={apps.laedt} erneut={apps.neuLaden} />
+      <Alternativ />
       <Haltung />
     </>
   );

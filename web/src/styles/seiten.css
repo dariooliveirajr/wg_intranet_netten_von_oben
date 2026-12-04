@@ -152,3 +152,97 @@ main { min-height: 60vh; }
 @media (max-width: 760px) {
   .nav__schreiben { margin: var(--abstand-2) 0.5rem var(--abstand-2); }
 }
+
+/* Vorschläge (ADR 0011) */
+.formular-feld--schmal { flex: 0 1 14rem !important; }
+.formular-feld select { min-height: 2.75rem; }
+.reiter { display: flex; flex-wrap: wrap; gap: var(--abstand-3); margin-bottom: var(--abstand-5); }
+.reiter__link { display: inline-flex; align-items: center; gap: var(--abstand-2); padding: 0.4rem 0.9rem; font-family: var(--font-graffiti); text-transform: uppercase; text-decoration: none; background: var(--creme); color: var(--schwarz); border: 3px solid var(--schwarz); }
+.reiter__link:hover { background: var(--tuerkis-hell); color: var(--schwarz); }
+.reiter__link[aria-current="page"] { background: var(--tuerkis); box-shadow: 3px 3px 0 var(--schwarz); }
+.reiter__zahl { display: inline-block; min-width: 1.6em; padding: 0 0.35em; text-align: center; font-family: var(--font-text); font-weight: 700; font-size: 0.85em; background: var(--schwarz); color: var(--creme); }
+.vorschlag-liste { display: grid; gap: var(--abstand-4); }
+.vorschlag-zeile { display: grid; grid-template-columns: auto 1fr auto; gap: var(--abstand-4); align-items: center; padding: var(--abstand-4); background: var(--creme); color: var(--schwarz); border: var(--kontur-dick) solid var(--schwarz); box-shadow: var(--schatten-klein); }
+.vorschlag-zeile__titel { font-size: var(--schrift-h3); overflow-wrap: anywhere; margin-bottom: var(--abstand-2); }
+.vorschlag-zeile__titel a { color: var(--schwarz); text-decoration: none; }
+.vorschlag-zeile__titel a:hover { color: var(--rot); text-decoration: underline; }
+.vorschlag-zeile__kommentare { color: var(--schwarz); font-weight: 700; text-decoration: none; white-space: nowrap; padding: 0.4rem; }
+.vorschlag-zeile__kommentare:hover { color: var(--rot); text-decoration: underline; }
+@media (max-width: 520px) { .vorschlag-zeile { grid-template-columns: auto 1fr; } .vorschlag-zeile__kommentare { grid-column: 2; justify-self: start; padding: 0; } }
+
+.stimme { display: grid; gap: var(--abstand-2); justify-items: center; }
+.stimme .meldung { margin: 0; font-size: var(--schrift-klein); }
+.stimme__knopf { display: grid; justify-items: center; min-width: 3.4rem; min-height: 3.4rem; padding: 0.3rem 0.5rem; cursor: pointer; font: inherit; background: #fff; color: var(--schwarz); border: 3px solid var(--schwarz); box-shadow: 3px 3px 0 var(--schwarz); }
+.stimme__knopf:hover { background: var(--tuerkis-hell); }
+.stimme__knopf:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--schwarz); }
+.stimme__knopf[aria-pressed="true"] { background: var(--tuerkis); }
+.stimme__knopf[aria-pressed="true"] .stimme__pfeil { color: var(--rot); }
+.stimme__knopf[disabled] { cursor: wait; }
+.stimme__pfeil { font-size: 1.1rem; line-height: 1; }
+.stimme__zahl { font-family: var(--font-graffiti); font-size: 1.25rem; line-height: 1.2; }
+.stimme--gross .stimme__knopf { min-width: 4.5rem; min-height: 4.5rem; }
+.stimme--gross .stimme__zahl { font-size: 1.6rem; }
+
+.status { display: inline-block; padding: 0.05rem 0.55rem; font-size: var(--schrift-klein); font-weight: 700; line-height: 1.5; border: var(--kontur-duenn) solid var(--schwarz); background: var(--tuerkis); color: var(--schwarz); }
+.status--geplant { background: var(--osb); }
+.status--erledigt { background: var(--schwarz); color: var(--creme); }
+.status--abgelehnt { background: var(--rot); color: var(--creme); }
+
+.vorschlag__nr { font-family: var(--font-text); font-size: 0.5em; -webkit-text-stroke: 0; color: var(--text); text-shadow: none; font-weight: 400; }
+.vorschlag__haupt { display: grid; grid-template-columns: auto 1fr; gap: var(--abstand-5); align-items: start; }
+.vorschlag__text { min-width: 0; }
+.vorschlag__status { gap: var(--abstand-3); }
+.vorschlag__status label { font-family: var(--font-graffiti); text-transform: uppercase; }
+.vorschlag__status select { min-height: 2.75rem; padding: 0.3rem 0.6rem; font: inherit; border: 3px solid var(--schwarz); background: var(--creme); color: var(--schwarz); }
+.vorschlag-formular { margin-top: var(--abstand-5); }
+.vorschlag-formular .formular-feld > label { color: var(--text); }
+.vorschlag-formular__vorschau { margin-bottom: var(--abstand-5); }
+.vorschlag-formular__vorschau summary { cursor: pointer; font-weight: 700; margin-bottom: var(--abstand-3); }
+
+.diskussion { margin-top: var(--abstand-7); }
+.diskussion__titel { display: flex; align-items: center; gap: var(--abstand-3); margin-bottom: var(--abstand-5); }
+.diskussion .diskussion__liste { display: grid; gap: var(--abstand-4); margin-bottom: var(--abstand-6); border-left: 4px dashed var(--tuerkis); padding-left: var(--abstand-4); }
+.kommentar { background: var(--creme); color: var(--schwarz); border: var(--kontur-mittel) solid var(--schwarz); box-shadow: var(--schatten-klein); }
+.kommentar__kopf { display: flex; flex-wrap: wrap; gap: var(--abstand-2); align-items: center; padding: var(--abstand-2) var(--abstand-4); border-bottom: 2px solid var(--schwarz); background: var(--tuerkis-hell); }
+.kommentar__loeschen { margin-left: auto; }
+.kommentar__text.artikel { font-size: 1.05rem; padding: var(--abstand-3) var(--abstand-4); box-shadow: none; border: 0; margin: 0; }
+.diskussion__ereignis { display: flex; flex-wrap: wrap; gap: var(--abstand-3); align-items: center; font-size: var(--schrift-klein); }
+.text-knopf { background: none; border: 0; padding: 0.25rem 0; font: inherit; color: var(--link-auf-flaeche); text-decoration: underline; cursor: pointer; }
+.text-knopf:hover { color: var(--rot); }
+.diskussion__ereignis .text-knopf { color: var(--link); }
+.kommentar-formular { margin-top: var(--abstand-5); }
+
+/* Selbstironie und Easter Eggs */
+.klein { font-size: var(--schrift-klein); font-style: italic; }
+.alternativ__karte { display: grid; gap: var(--abstand-3); align-content: start; justify-items: start; }
+.alternativ__karte .sticker { font-size: 1.05rem; margin-bottom: var(--abstand-2); }
+.alternativ__karte:nth-child(odd) .sticker { transform: rotate(2.5deg); }
+.alternativ__knopf { background: none; border: 0; padding: 0.25rem 0; font: inherit; font-weight: 700; color: var(--link-auf-flaeche); text-decoration: underline dotted; cursor: pointer; }
+.alternativ__knopf:hover { color: var(--rot); }
+.alternativ__klein { font-size: var(--schrift-klein); font-style: italic; border-left: 4px solid var(--tuerkis); padding-left: var(--abstand-3); }
+.alternativ__fuss { margin-top: var(--abstand-6); font-style: italic; }
+.easter-egg { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 34rem); pointer-events: none; }
+.easter-egg__text { text-transform: none; font-size: 1.05rem; padding: 0.8rem 1.2rem; }
+:root.matcha-modus { --bg: #5E7F2E; --rot: #6E8F3A; --rot-dunkel: #3F5A1C; }
+:root.matcha-modus body { transition: background-color 0.6s; }
+@media (prefers-reduced-motion: reduce) { :root.matcha-modus body { transition: none; } }
+
+/* Nur-Lese-Ansicht (ADR 0012) */
+.hero__logo-rahmen { position: relative; margin-bottom: var(--abstand-4); }
+.stempel {
+  display: inline-block; padding: 0.35em 0.7em;
+  font-family: var(--font-graffiti); text-transform: uppercase; letter-spacing: 0.08em; line-height: 1;
+  color: var(--rot); background: rgba(244, 236, 220, 0.82);
+  border: 0.22em double var(--rot); outline: 3px solid var(--rot); outline-offset: 3px;
+  transform: rotate(-11deg); white-space: nowrap;
+  text-shadow: 1px 0 0 rgba(168, 32, 43, 0.5);
+}
+.hero__logo-rahmen .stempel { position: absolute; left: min(17rem, 40%); bottom: 3.2rem; font-size: clamp(1.3rem, 0.8rem + 2.4vw, 2.6rem); box-shadow: 0 0 0 2px rgba(168, 32, 43, 0.25); }
+@media (max-width: 600px) { .hero__logo-rahmen .stempel { left: auto; right: 0; bottom: 0.6rem; font-size: 1.15rem; } }
+.nav .stempel--klein { background: var(--creme); }
+.stempel--klein { font-size: 0.85rem; transform: rotate(-6deg); outline-width: 2px; outline-offset: 2px; margin: 0.4rem 0.6rem; }
+.komm-vorbei { max-width: 46rem; border-left: 14px solid var(--tuerkis); }
+.komm-vorbei .klein { margin-top: var(--abstand-3); }
+.footer__stand { margin-top: var(--abstand-4); font-size: var(--schrift-klein); color: var(--tuerkis-hell); }
+.stimme__knopf--anzeige { margin: 0; cursor: default; box-shadow: none; }
+.stimme__knopf--anzeige:hover { background: #fff; }

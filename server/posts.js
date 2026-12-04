@@ -61,13 +61,19 @@ export function tokenPasst(token, storedHash) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function validate(body) {
+/** Frei gewählter Name (ADR 0009): Steuerzeichen raus, Leerraum zusammenfassen, 1 bis MAX_AUTHOR Zeichen. */
+export function pruefeName(wert) {
   // eslint-disable-next-line no-control-regex
-  const rawName = typeof body.authorName === 'string' ? body.authorName.replace(/[\u0000-\u001f\u007f]+/g, ' ') : '';
-  const authorName = rawName.replace(/\s+/g, ' ').trim();
-  if (authorName.length < 1 || authorName.length > MAX_AUTHOR) {
+  const roh = typeof wert === 'string' ? wert.replace(/[\u0000-\u001f\u007f]+/g, ' ') : '';
+  const name = roh.replace(/\s+/g, ' ').trim();
+  if (name.length < 1 || name.length > MAX_AUTHOR) {
     throw new HttpError(400, `Der Name muss 1 bis ${MAX_AUTHOR} Zeichen lang sein.`);
   }
+  return name;
+}
+
+function validate(body) {
+  const authorName = pruefeName(body.authorName);
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   if (title.length < 1 || title.length > 120) {
     throw new HttpError(400, 'Der Titel muss 1 bis 120 Zeichen lang sein.');

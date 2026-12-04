@@ -37,6 +37,7 @@ export async function startStack({ app = {} } = {}) {
     adminPassword: ADMIN_PASSWORT,
     postsMaxPerHour: 1000,
     uploadsMaxPerHour: 1000,
+    votesMaxPerHour: 1000,
     ...app,
   });
   await new Promise((ok, fail) => {

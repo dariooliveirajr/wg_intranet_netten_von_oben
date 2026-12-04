@@ -98,10 +98,11 @@ test('Migration von der Datenbank im alten Schema: Namen bleiben, Tags bleiben, 
   try {
     altesSchema(dir);
     const db = openDb(dir);
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, MIGRATIONS.length);
     const tabellen = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name);
     assert.ok(!tabellen.includes('users'));
     assert.ok(tabellen.includes('slug_redirects'));
+    for (const t of ['suggestions', 'suggestion_votes', 'suggestion_comments']) assert.ok(tabellen.includes(t), t);
     const spalten = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
     assert.ok(spalten.includes('author_name') && spalten.includes('edit_token_hash'));
     assert.ok(!spalten.includes('author_id'));
@@ -159,7 +160,7 @@ test('Migration setzt user_version und ist idempotent', () => {
   try {
     openDb(dir).close();
     const db = openDb(dir);
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, MIGRATIONS.length);
     db.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });
