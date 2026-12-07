@@ -26,19 +26,20 @@
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 <header class="nav">
   <div class="container nav__innen">
-    <a class="nav__marke" href="#"><img src="signet.svg" alt=""><span>Die Netten von Oben</span></a>
+    <a class="nav__marke" href="/"><img src="signet.svg" alt=""><span>Die Netten von Oben</span></a>
     <nav aria-label="Hauptnavigation">
       <ul class="nav__liste">
-        <li><a class="nav__link" href="#" aria-current="page">Start</a></li>
-        <li><a class="nav__link" href="#">Blog</a></li>
-        <li><a class="nav__link" href="#">Apps</a></li>
-        <li><a class="btn nav__schreiben" href="#">Beitrag schreiben</a></li>
+        <li><a class="nav__link" href="/">Start</a></li>
+        <li><a class="nav__link" href="/blog">Blog</a></li>
+        <li><a class="nav__link" href="/#apps">Apps</a></li>
+        <li><a class="btn nav__schreiben" href="/editor">Beitrag schreiben</a></li>
       </ul>
     </nav>
   </div>
 </header>
 
 <main id="inhalt">
+<p class="container" style="padding-top: var(--abstand-4)"><a class="btn btn--sekundaer" href="/">← Zurück zum Intranet</a></p>
 <section class="hero">
   <div class="container hero__inhalt">
     <div class="hero__sticker" aria-hidden="true">
@@ -48,8 +49,8 @@
     <img class="hero__logo" src="logo-transparent.svg" alt="Die Netten von Oben">
     <p class="hero__text">Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert. Antifaschistisch, queerfreundlich, gegen Krieg und Polizeigewalt.</p>
     <div class="zeile">
-      <a class="btn" href="#">Zum Blog</a>
-      <a class="btn btn--sekundaer" href="#">Alle Apps</a>
+      <a class="btn" href="/blog">Zum Blog</a>
+      <a class="btn btn--sekundaer" href="/#apps">Alle Apps</a>
     </div>
   </div>
 </section>
@@ -74,7 +75,7 @@
   <div class="raster raster--2">
     <div class="karte">
       <h1>Überschrift 1</h1><h2>Überschrift 2</h2><h3>Überschrift 3</h3>
-      <p>Fließtext in der Systemschrift. Gut lesbar auf Creme, <a href="#">mit sichtbarem Link</a> und genug Zeilenabstand für längere Absätze.</p>
+      <p>Fließtext in der Systemschrift. Gut lesbar auf Creme, <a href="/">mit sichtbarem Link</a> und genug Zeilenabstand für längere Absätze.</p>
       <p class="karte__meta">Meta-Text: 30. November 2026, von der WG</p>
     </div>
     <div class="karte karte--rot">
@@ -105,17 +106,17 @@
     <span class="sticker sticker--regenbogen sticker--rechts">Alle willkommen</span>
   </div>
   <ul class="tag-liste">
-    <li><a class="tag" href="#">Haushalt</a></li>
-    <li><a class="tag tag--creme" href="#">Kochen</a></li>
+    <li><a class="tag" href="/blog?tag=haushalt">Haushalt</a></li>
+    <li><a class="tag tag--creme" href="/blog?tag=kochen">Kochen</a></li>
     <li><span class="tag tag--rot">Entwurf</span></li>
-    <li><a class="tag" href="#">Politik</a></li>
+    <li><a class="tag" href="/blog?tag=politik">Politik</a></li>
   </ul>
 </section>
 
 <section class="abschnitt container" aria-labelledby="h-karten">
   <h2 id="h-karten" class="graffiti">Karten und Raster</h2>
   <div class="raster">
-    <article class="karte"><h3 class="karte__titel">Blog</h3><p>Beiträge von allen Bewohner:innen, mit Bildern und Markdown.</p><a class="btn btn--sekundaer" href="#">Lesen</a></article>
+    <article class="karte"><h3 class="karte__titel">Blog</h3><p>Beiträge von allen Bewohner:innen, mit Bildern und Markdown.</p><a class="btn btn--sekundaer" href="/blog">Lesen</a></article>
     <article class="karte karte--tuerkis"><h3 class="karte__titel">Putzplan</h3><p>Wer ist diese Woche dran? Bald hier.</p><span class="tag tag--creme">Bald</span></article>
     <article class="karte"><h3 class="karte__titel">Einkaufsliste</h3><p>Nichts mehr vergessen, alles gemeinsam.</p><p class="karte__meta">In Planung</p></article>
   </div>
@@ -148,8 +149,8 @@
   <h2 id="h-artikel" class="graffiti">Artikel (Lesetypografie)</h2>
   <article class="artikel">
     <h1>Hausversammlung am Sonntag</h1>
-    <p class="artikel__meta">30. November 2026 · von Mara · <a class="tag" href="#">Haushalt</a></p>
-    <p>Am Sonntag um sieben treffen wir uns in der Küche. Es gibt Tee, es gibt <strong>Tagesordnungspunkte</strong> und, wenn alles gut läuft, auch Kuchen. <a href="#">Hier</a> steht die Liste.</p>
+    <p class="artikel__meta">30. November 2026 · von Mara · <a class="tag" href="/blog?tag=haushalt">Haushalt</a></p>
+    <p>Am Sonntag um sieben treffen wir uns in der Küche. Es gibt Tee, es gibt <strong>Tagesordnungspunkte</strong> und, wenn alles gut läuft, auch Kuchen. <a href="/blog">Hier</a> steht die Liste.</p>
     <h2>Worum es geht</h2>
     <ul><li>Putzplan für den Winter</li><li>Wer zahlt die neue Spülmaschine?</li><li>Fahrradkeller aufräumen</li></ul>
     <blockquote>Niemand wird allein gelassen, und niemand muss allein abwaschen.</blockquote>
@@ -184,7 +185,7 @@
     <div class="footer__raster">
       <div><p class="footer__titel">Die Netten von Oben</p><p>Das Intranet unserer WG. Läuft auf dem Server im Flur, erreichbar nur im WLAN.</p></div>
       <div><p class="footer__titel">Haltung</p><p>Antifaschistisch, queerfreundlich, gegen Krieg und Polizeigewalt. Alle Menschen sind willkommen.</p></div>
-      <div><p class="footer__titel">Links</p><p><a href="#">Blog</a> · <a href="#">Apps</a> · <a href="#">Moderation</a></p></div>
+      <div><p class="footer__titel">Links</p><p><a href="/blog">Blog</a> · <a href="/#apps">Apps</a> · <a href="/">Start</a></p></div>
     </div>
     <p class="footer__klein">Gemalt auf OSB, gebaut von uns. Keine Werbung, kein Tracking.</p>
   </div>

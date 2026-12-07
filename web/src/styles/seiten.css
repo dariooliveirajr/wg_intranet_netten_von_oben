@@ -70,7 +70,15 @@ main { min-height: 60vh; }
 .blog-zaehler { margin-bottom: var(--abstand-5); font-weight: 700; }
 .post-karte__bild { width: calc(100% + 2 * var(--abstand-5)); max-width: none; margin: calc(-1 * var(--abstand-5)) calc(-1 * var(--abstand-5)) 0; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: var(--kontur-dick) solid var(--schwarz); }
 .post-karte .karte__titel a { text-decoration: none; color: var(--schwarz); }
-.post-karte .karte__titel a:hover { text-decoration: underline; color: var(--rot); }
+.post-karte .karte__titel a:hover,
+.post-karte:hover .karte__titel a { text-decoration: underline; color: var(--rot); }
+/* Ganze Karte klickbar: der Titel-Link spannt sich unsichtbar über die Karte ("stretched link").
+   Ein Link pro Karte bleibt erhalten (Tastatur, Screenreader); die Tags liegen darüber und bleiben klickbar. */
+.post-karte { cursor: pointer; }
+.post-karte .karte__titel a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.post-karte .karte__titel a:focus-visible { outline: none; }
+.post-karte .karte__titel a:focus-visible::after { outline: 3px solid var(--rot); outline-offset: 4px; }
+.post-karte .tag-liste { position: relative; z-index: 2; }
 .post-karte .karte__titel { overflow-wrap: anywhere; }
 .paginierung { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-4); margin-top: var(--abstand-7); }
 .paginierung__liste { display: flex; gap: var(--abstand-2); list-style: none; padding: 0; align-items: center; }
