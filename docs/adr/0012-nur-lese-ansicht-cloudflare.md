@@ -24,3 +24,13 @@ Verworfen:
 - Freund:innen melden sich höchstens etwa einmal im Monat neu an (längste Sitzungsdauer bei Access).
 - Wer auf der Liste steht, kann Texte und Fotos speichern und weitergeben. Vor dem Start die Zustimmung der WG einholen.
 - Der kostenlose Access-Tarif reicht für bis zu 50 Personen; Pages hat Grenzen pro Upload (Dateizahl, 25 MB pro Datei), die bei 5 MB pro Bild weit weg sind.
+
+## Nachtrag (Dezember 2026): Passwort statt E-Mail-Liste
+Die WG möchte Freund:innen lieber ein Passwort sagen, als jede E-Mail-Adresse in Cloudflare Access einzutragen.
+
+- **Passwortsperre in Pages selbst:** `deploy/cloudflare/lesesperre.js` wird beim Build nach `web/dist-readonly/_worker.js` kopiert. Cloudflare Pages führt die Datei vor **jeder** Anfrage aus (Advanced Mode) und liefert sie selbst nie aus. Ohne gültiges Cookie gibt es nur eine Passwortseite (Status 401), keine App, keine JSON-Daten, keine Fotos.
+- **Kein Klartext im Repository:** dort steht nur der SHA-256 des Passworts. Ein anderes Passwort setzt man als Secret `WG_LESE_PASSWORT` im Pages-Projekt; das überschreibt den Hash.
+- **Cookie:** HMAC über den Passwort-Hash, `HttpOnly; Secure; SameSite=Lax`, 30 Tage. Ändert sich das Passwort, verfallen alle Cookies. Abmelden: `/__abmelden`.
+- **Cloudflare Access** ist damit nicht mehr nötig. Bleibt es eingeschaltet, müssen Freund:innen beides schaffen (Mail-Code und Passwort).
+
+Folgen: Wer das Passwort kennt, kann es weitergeben, und es gibt keine Liste, wer reinkommt. Ein Passwort lässt sich durchprobieren; es gibt keine Sperre nach Fehlversuchen. Für eine Freundesseite mit Nur-Lese-Inhalten ist das in Ordnung. Wer mehr will, schaltet zusätzlich wieder Access ein. Wer das Repository lesen kann, kennt den Hash und könnte sich ein Cookie bauen; das sind ohnehin nur wir.

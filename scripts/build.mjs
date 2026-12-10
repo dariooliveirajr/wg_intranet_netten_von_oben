@@ -1,6 +1,6 @@
 // Build: bündelt web/src/main.jsx nach web/dist (esbuild), siehe ADR 0003.
 // Nur-Lese-Ansicht (ADR 0012): --readonly --snapshot <Ordner aus server/export.js> baut nach web/dist-readonly,
-// legt die exportierten Daten dazu und schreibt _headers für Cloudflare Pages.
+// legt die exportierten Daten dazu und schreibt _headers und die Passwortsperre (_worker.js) für Cloudflare Pages.
 import { build, context } from 'esbuild';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -87,6 +87,8 @@ async function nurLeseDateien() {
   }
   await writeFile(join(dist, '_headers'), HEADERS);
   await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+  // Passwortsperre: Cloudflare Pages führt _worker.js vor jeder Anfrage aus (deploy/cloudflare/lesesperre.js).
+  await build({ entryPoints: [join(wurzel, 'deploy/cloudflare/worker.js')], outfile: join(dist, '_worker.js'), bundle: true, format: 'esm', target: 'es2022', logLevel: 'warning' });
 }
 
 const optionen = {

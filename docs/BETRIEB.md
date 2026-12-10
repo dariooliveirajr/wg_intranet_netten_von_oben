@@ -48,12 +48,12 @@ Rollback von Hand: `Set-ItemProperty IIS:\Sites\wg-intranet -Name physicalPath -
 Hinweis: Hinter IIS kommen alle Anfragen von `127.0.0.1`, die Limits pro IP gelten gemeinsam (deshalb dort erhöht).
 
 ## Nur-Lese-Ansicht für Freund:innen (ADR 0012)
-Ein Schnappschuss von Blog und Vorschlägen (mit Fotos, ohne Standortdaten) liegt auf Cloudflare Pages, sichtbar nur für E-Mail-Adressen, die in Cloudflare Access erlaubt sind. Mitmachen geht weiter nur im WLAN.
+Ein Schnappschuss von Blog und Vorschlägen (mit Fotos, ohne Standortdaten) liegt auf Cloudflare Pages, sichtbar nur mit dem gemeinsamen Passwort (Passwortseite vor allem anderen, `deploy/cloudflare/lesesperre.js`, ADR 0012 Nachtrag). Das Passwort steht nicht im Repository, nur sein Hash; sagt es Freund:innen persönlich. Mitmachen geht weiter nur im WLAN.
 
 **Einmalig bei Cloudflare** (kostenloses Konto):
 1. *Workers & Pages* → *Create* → *Pages* → *Direct Upload*, Projektname `wg-netten-von-oben` (oder ein anderer, dann `-ProjectName` mitgeben). Produktionszweig `main`.
-2. *Zero Trust* einrichten (Free-Plan; kann eine Zahlungsart verlangen). *Settings → Authentication*: **One-time PIN** aktivieren.
-3. *Access → Applications → Add → Self-hosted*: Domain `wg-netten-von-oben.pages.dev` (und `*.wg-netten-von-oben.pages.dev` für Vorschau-Uploads). Sitzungsdauer: das Maximum (1 Monat). Policy *Allow* mit *Emails*: die Adressen der Freund:innen. Prüfen, dass eine fremde Adresse abgewiesen wird.
+2. Passwort: ohne weiteres Zutun gilt das Passwort, dessen Hash in `deploy/cloudflare/lesesperre.js` steht. Ein anderes: im Pages-Projekt *Settings → Variables and Secrets* → Secret `WG_LESE_PASSWORT` (Production und Preview), danach neu veröffentlichen. Alle bisherigen Anmeldungen verfallen dann.
+3. Cloudflare Access wird nicht mehr gebraucht. War es eingerichtet: *Zero Trust → Access → Applications* → die App für `wg-netten-von-oben.pages.dev` löschen, sonst kommt vor der Passwortseite noch die Mail-Code-Abfrage.
 4. *My Profile → API Tokens*: Token mit nur **Account → Cloudflare Pages → Edit**. Dazu die *Account ID* notieren. Beides nie ins Repository.
 
 **Veröffentlichen** (Windows, siehe unten; auf Linux entsprechend mit `npm run export` und `npm run build:readonly`):
@@ -66,9 +66,9 @@ $env:CLOUDFLARE_API_TOKEN = '...'; $env:CLOUDFLARE_ACCOUNT_ID = '...'
 ```
 Im Homelab macht das `scripts/host/Publish-WgSnapshot.ps1` in einem Schritt und auf Wunsch täglich.
 
-**Prüfen:** Adresse im privaten Fenster öffnen → Code-Abfrage von Cloudflare → Startseite mit Stempel „Nur Lesezugriff“, Fotos sichtbar, kein „Beitrag schreiben“, im Footer der Stand.
+**Prüfen:** Adresse im privaten Fenster öffnen → Passwortseite „Die Netten von Oben“ (auch `/daten/posts.json` zeigt nur sie) → falsches Passwort wird abgewiesen → mit dem richtigen Startseite mit Stempel „Nur Lesezugriff“, Fotos sichtbar, kein „Beitrag schreiben“, im Footer der Stand.
 
-**Jemanden entfernen:** Adresse aus der Access-Policy löschen; laufende Sitzungen unter *Zero Trust → My Team → Users* widerrufen.
+**Jemanden aussperren:** Passwort ändern (Secret `WG_LESE_PASSWORT`, neu veröffentlichen) und das neue nur den anderen sagen. Alte Anmeldungen verfallen sofort.
 
 ## Moderation statt Nutzerkonten
 Es gibt keine Konten (ADR 0009). Alle im WLAN, auch Gäste, schreiben ohne Anmeldung, Beiträge sind sofort sichtbar. Zum Löschen oder Ändern fremder Beiträge gibt es die Moderation mit einem gemeinsamen Passwort. Sie ist nur an, wenn `WG_ADMIN_PASSWORD` gesetzt ist:
