@@ -47,7 +47,9 @@ describe('Moderation', () => {
     await expect.poll(async () => (await page.getByLabel('Titel').inputValue()) === 'Auch unpassend', 'Formular vorbelegt');
     await page.getByLabel('Text (Markdown)').fill('Von der Moderation entschärft.');
     await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-    await expect(page.getByText('Von der Moderation entschärft.')).toBeVisible();
+    // Erst auf der Beitragsseite prüfen: Im Editor steht der Text zweimal (Textfeld und Vorschau).
+    await expect(page).toHaveURL(`/blog/${stand.zweiter.slug}`);
+    await expect(page.getByRole('article').getByText('Von der Moderation entschärft.')).toBeVisible();
 
     // löschen
     await page.goto(`/blog/${stand.fremd.slug}`);
