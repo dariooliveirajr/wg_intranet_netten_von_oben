@@ -14,7 +14,8 @@
        → web\dist-readonly (App im Nur-Lese-Modus, Daten, Bilder, _headers, robots.txt).
     3. npx wrangler pages deploy web\dist-readonly (Wrangler in fester Version, nicht im Lockfile).
 
-    Wer die Seite sehen darf, regelt Cloudflare Access, nicht dieses Skript (siehe docs\BETRIEB.md).
+    Wer die Seite sehen darf, regelt das Passwort in web\dist-readonly\_worker.js (deploy\cloudflare\_worker.js,
+    siehe docs\BETRIEB.md). Der Upload nimmt die Datei automatisch mit.
 #>
 [CmdletBinding()]
 param(

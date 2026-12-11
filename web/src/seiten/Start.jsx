@@ -32,61 +32,67 @@ export const HALTUNG = [
 /** Selbstironie: ehrliche Selbstauskunft, mit Kleingedrucktem zum Aufklappen. */
 export const ALTERNATIV = [
   {
-    id: 'secondhand', sticker: 'Secondhand-Liebe', farbe: 'tuerkis',
+    id: 'secondhand', sticker: 'Secondhand-Liebe', bild: '/stickers/secondhand-liebe.svg',
     text: 'Wir kaufen fast alles secondhand: vom Flohmarkt, aus dem Umsonstladen, von Kleinanzeigen. Nachhaltig, günstig und mit Geschichte.',
     klein: 'Manche von uns würden trotzdem sehr gern mal 300 € für eine Jacke ausgeben. Nur so, zum Ausprobieren.',
   },
   {
-    id: 'vegan', sticker: 'Wir versuchen vegan', farbe: 'creme',
+    id: 'vegan', sticker: 'Wir versuchen vegan', bild: '/stickers/wir-versuchen-vegan.svg',
     text: 'Hafermilch, Linsen und Tofu: Die WG lebt vegan, fast. Unser ITler isst noch Fleisch. Es tut ihm wirklich leid, und er arbeitet daran, sich unserem alternativen Lifestyle anzupassen.',
     klein: 'Aktueller Stand: Er hat Tofu probiert. Zweimal. Wir sind stolz auf ihn.',
   },
   {
-    id: 'musik', sticker: 'Musikgeschmack: Regie', farbe: 'schwarz',
+    id: 'musik', sticker: 'Musikgeschmack: Regie', bild: '/stickers/musikgeschmack-regie.svg',
     text: 'Wer bei uns Musik auflegt, entscheidet die Stimmung. Wenn unser Regisseur dran ist, wird es experimentell: Walgesänge, isländischer Free Jazz, eine Band aus drei Leuten und einem Staubsauger.',
     klein: 'Er sagt, man muss es „im Kontext“ hören. Wir warten noch auf den Kontext.',
   },
   {
-    id: 'pasta', sticker: 'Chef de Pasta', farbe: 'rot',
+    id: 'pasta', sticker: 'Chef de Pasta', bild: '/stickers/chef-de-pasta.svg',
     text: 'Unser Regisseur kocht jeden Tag Pasta. Aber nie einfach nur Pasta: Es gibt Trüffelöl, 36 Monate gereiften Parmesan und Pilze, die er selbst im Wald gesammelt hat. Dazu inszeniert er das ganze Ambiente: warmes, gedimmtes Licht statt Deckenlampe, und im Hintergrund läuft seine komische Musik.',
     klein: 'Jeder Teller ist eine Premiere, jeder Löffel ein Auftritt. So macht das eine Diva.',
   },
   {
-    id: 'berufe', sticker: 'Kreative WG', farbe: 'tuerkis',
+    id: 'berufe', sticker: 'Kreative WG', bild: '/stickers/kreative-wg.svg',
     text: 'Hier wohnen Kostümdesign, Schauspiel, Regie, Anthropologie und eine Prise IT. Zusammen könnten wir einen Film über eine WG drehen, inklusive Kostümen, Feldforschung und einer eigenen Website.',
     klein: 'Die Website gibt es schon. Du bist gerade drauf.',
   },
   {
-    id: 'matcha', sticker: 'Pilates & Matcha', farbe: 'rot',
+    id: 'matcha', sticker: 'Pilates & Matcha', bild: '/stickers/pilates-und-matcha.svg',
     text: 'Wir gehen im Belgischen Viertel zum Pilates und trinken danach Matcha. Ob das ein Widerspruch ist? Wir nennen es Lifestyle.',
     klein: 'Hafer-Matcha-Latte, extra Schaum. Wir geben uns Mühe.',
   },
 ];
 
-function AlternativKarte({ eintrag }) {
+function AlternativSticker({ eintrag }) {
   const [offen, setOffen] = useState(false);
   const id = `klein-${eintrag.id}`;
   return (
-    <li className="karte alternativ__karte">
-      <p className={`sticker sticker--${eintrag.farbe}`}>{eintrag.sticker}</p>
-      <p>{eintrag.text}</p>
-      <button type="button" className="alternativ__knopf" aria-expanded={offen} aria-controls={id} onClick={() => setOffen((o) => !o)}>
-        {offen ? 'Kleingedrucktes zuklappen' : 'Kleingedrucktes'}
-      </button>
-      <p id={id} className="alternativ__klein" hidden={!offen}>{eintrag.klein}</p>
+    <li className="alternativ__eintrag">
+      <img className="sticker-bild alternativ__bild" src={eintrag.bild} alt="" width="176" height="176" loading="lazy" />
+      <div>
+        <h3>{eintrag.sticker}</h3>
+        <p>{eintrag.text}</p>
+        <button type="button" className="alternativ__knopf" aria-expanded={offen} aria-controls={id} onClick={() => setOffen((o) => !o)}>
+          {offen ? 'Kleingedrucktes zuklappen' : 'Kleingedrucktes'}
+        </button>
+        <p id={id} className="alternativ__klein" hidden={!offen}>{eintrag.klein}</p>
+      </div>
     </li>
   );
 }
 
+/** Die Sticker-Wand: eine OSB-Platte wie bei uns im Flur, die Sticker kleben drauf. */
 export function Alternativ() {
   return (
-    <section className="abschnitt container alternativ" id="alternativ" aria-labelledby="h-alternativ">
-      <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
-      <p className="seite__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern.</p>
-      <ul className="raster liste-schlicht alternativ__liste">
-        {ALTERNATIV.map((e) => <AlternativKarte key={e.id} eintrag={e} />)}
-      </ul>
-      <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Überraschungen versteckt. Viel Spaß beim Suchen!</p>
+    <section className="abschnitt alternativ" id="alternativ" aria-labelledby="h-alternativ">
+      <div className="container">
+        <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
+        <p className="alternativ__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern. Die Sticker kleben bei uns im Flur.</p>
+        <ul className="alternativ__liste liste-schlicht">
+          {ALTERNATIV.map((e) => <AlternativSticker key={e.id} eintrag={e} />)}
+        </ul>
+        <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Überraschungen versteckt. Viel Spaß beim Suchen!</p>
+      </div>
     </section>
   );
 }
