@@ -49,7 +49,7 @@ export function FokusWaehler({ bild, fokus, beiAenderung }) {
         <span className="fokus-waehler__punkt" style={{ left: x, top: y }} aria-hidden="true" />
       </button>
       <figure className="fokus-waehler__karte">
-        <img src={bild} alt="" style={{ objectPosition: pos }} />
+        <img src={bild} alt="Vorschau des Cover-Bilds" style={{ objectPosition: pos }} />
         <figcaption>So schneidet die Karte zu</figcaption>
       </figure>
       <p id="ed-fokus-hilfe" className="formular-feld__hilfe">Klick auf das Gesicht oder das Wichtigste im Bild (oder Pfeiltasten). Im Beitrag selbst steht das Bild immer ganz.</p>

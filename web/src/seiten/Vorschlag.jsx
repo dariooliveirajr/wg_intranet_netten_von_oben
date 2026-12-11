@@ -12,7 +12,11 @@ import NichtGefunden from './NichtGefunden.jsx';
 import { useNurLesen } from '../modus.jsx';
 import { KommVorbei } from '../nurlesen.jsx';
 
-export const tokenSchluessel = { vorschlag: (id) => `vorschlag:${id}`, kommentar: (id) => `kommentar:${id}` };
+export const tokenSchluessel = {
+  vorschlag: (id) => `vorschlag:${id}`,
+  kommentar: (id) => `kommentar:${id}`,
+  beitragKommentar: (id) => `beitragskommentar:${id}`, // eigene Tabelle, eigene IDs
+};
 
 /** Formular für neue und bestehende Vorschläge. */
 export function VorschlagFormular({ start, istNeu = true, beiSpeichern, beiAbbrechen, abbrechenZiel = '/vorschlaege' }) {
@@ -109,7 +113,8 @@ export function DiskussionsEintrag({ eintrag, darfLoeschen, beiLoeschen }) {
   );
 }
 
-export function KommentarFormular({ vorschlagId, beiNeu }) {
+/** Kommentarformular für Vorschläge und Blogbeiträge: `senden(daten)` legt an, `schluessel(id)` ist der Speicherplatz des Tokens. */
+export function KommentarFormular({ senden: anlegen, schluessel, beiNeu, titel = 'Mitdiskutieren' }) {
   const [name, setName] = useState(() => holeName());
   const [text, setText] = useState('');
   const [fehler, setFehler] = useState('');
@@ -120,8 +125,8 @@ export function KommentarFormular({ vorschlagId, beiNeu }) {
     if (!text.trim()) { setFehler('Der Kommentar ist noch leer.'); document.getElementById('km-text')?.focus(); return; }
     setSendet(true); setFehler('');
     try {
-      const k = await api.kommentieren(vorschlagId, { authorName: name.trim(), body: text });
-      merkeToken(tokenSchluessel.kommentar(k.id), k.editToken);
+      const k = await anlegen({ authorName: name.trim(), body: text });
+      merkeToken(schluessel(k.id), k.editToken);
       merkeName(name.trim());
       setText('');
       beiNeu(k);
@@ -130,7 +135,7 @@ export function KommentarFormular({ vorschlagId, beiNeu }) {
   };
   return (
     <form className="kommentar-formular karte karte--gerade" onSubmit={senden} noValidate aria-labelledby="km-titel">
-      <h3 id="km-titel" className="karte__titel">Mitdiskutieren</h3>
+      <h3 id="km-titel" className="karte__titel">{titel}</h3>
       <div aria-live="polite">{fehler && <Meldung art="fehler">{fehler}</Meldung>}</div>
       <div className="formular-feld">
         <label htmlFor="km-name">Dein Name</label>
@@ -282,7 +287,7 @@ export default function Vorschlag() {
         aktionen={aktionen} beiKommentarLoeschen={kommentarLoeschen} />
       {!(token || admin) && fehler && <Meldung art="fehler">{fehler}</Meldung>}
       {nurLesen ? <KommVorbei ebene={3} titel="Mitdiskutieren? Komm vorbei!" /> : (
-        <KommentarFormular vorschlagId={v.id} beiNeu={(k) => {
+        <KommentarFormular senden={(d) => api.kommentieren(v.id, d)} schluessel={tokenSchluessel.kommentar} beiNeu={(k) => {
           setKommentarTokens((t) => ({ ...t, [k.id]: true }));
           setV((alt) => ({ ...alt, comments: [...alt.comments, k], commentCount: alt.commentCount + 1 }));
         }} />

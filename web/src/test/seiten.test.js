@@ -141,6 +141,34 @@ test('Editor: Bildausschnitt per Fokuspunkt, mit Kartenvorschau und Zurücksetze
   assert.doesNotMatch(ohneBild, /fokus-waehler/);
 });
 
+test('Kommentare unter Beiträgen: Liste, Zahl, Formular; Nur-Lese-Ansicht ohne Formular', () => {
+  const comments = [
+    { id: 1, author: 'Cem', body: '**Lecker!**', createdAt: '2026-12-01T10:00:00.000Z' },
+    { id: 2, author: '<b>Dana</b>', body: 'Mehr davon', createdAt: '2026-12-02T10:00:00.000Z' },
+  ];
+  const R = (p) => renderToString(mitRouter(h(E.BeitragKommentare, { post: { ...post, comments }, ...p })));
+  const out = R({});
+  assert.match(out, /Kommentare <span class="reiter__zahl">2<\/span>/);
+  assert.match(out, /<strong>Lecker!<\/strong>/);
+  assert.match(out, /&lt;b&gt;Dana&lt;\/b&gt;/);
+  assert.match(out, /Kommentar schreiben/);
+  assert.doesNotMatch(out, />Löschen</); // ohne Token und ohne Moderation
+  assert.match(R({ admin: true }), />Löschen</);
+  const leer = renderToString(mitRouter(h(E.BeitragKommentare, { post: { ...post, comments: [] } })));
+  assert.match(leer, /Noch keine Kommentare\. Schreib den ersten!/);
+  const nurLesen = R({ nurLesen: true, admin: true });
+  assert.doesNotMatch(nurLesen, /Kommentar schreiben/);
+  assert.doesNotMatch(nurLesen, />Löschen</);
+  assert.match(nurLesen, /Komm vorbei/);
+});
+
+test('Karte zeigt die Zahl der Kommentare', () => {
+  const karte = (n) => renderToString(mitRouter(h(E.PostKarte, { post: { ...post, commentCount: n } })));
+  assert.match(karte(1), /· 1 Kommentar</);
+  assert.match(karte(3), /· 3 Kommentare</);
+  assert.doesNotMatch(karte(0), /Kommentar/);
+});
+
 test('Beitragsseite: Bearbeitungslink zum Aufheben nur, wenn übergeben', () => {
   const R = (p) => renderToString(mitRouter(h(E.BeitragAnsicht, { post, darfAendern: true, ...p })));
   const out = R({ bearbeitungslink: 'http://wg.local/beitrag/kochen-fuer-alle#bearbeiten=abc' });
