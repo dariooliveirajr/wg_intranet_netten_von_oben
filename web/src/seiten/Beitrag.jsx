@@ -10,18 +10,19 @@ import NichtGefunden from './NichtGefunden.jsx';
 import { useNurLesen } from '../modus.jsx';
 import { KommVorbei } from '../nurlesen.jsx';
 import { DiskussionsEintrag, KommentarFormular, tokenSchluessel } from './Vorschlag.jsx';
+import { t } from '../lib/i18n.js';
 
 export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearbeitungslink = '', beiLoeschen, loeschFehler, loescht }) {
   const [frage, setFrage] = useState(false);
   return (
     <article className="beitrag">
       <header className="beitrag__kopf">
-        <p className="beitrag__zurueck"><Link to="/blog">← Zurück zum Blog</Link></p>
+        <p className="beitrag__zurueck"><Link to="/blog">{t('← Zurück zum Blog')}</Link></p>
         <h1 className="beitrag__titel">{post.title}</h1>
         <p className="beitrag__meta">
-          {post.author ? <>Von <strong>{post.author}</strong> · </> : null}
+          {post.author ? <>{t('Von')} <strong>{post.author}</strong> · </> : null}
           <Datum wert={post.createdAt} />
-          {post.updatedAt && post.updatedAt !== post.createdAt && <> · bearbeitet am <Datum wert={post.updatedAt} /></>}
+          {post.updatedAt && post.updatedAt !== post.createdAt && <> · {t('bearbeitet am')} <Datum wert={post.updatedAt} /></>}
         </p>
         <Tags tags={post.tags} />
       </header>
@@ -29,14 +30,14 @@ export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearb
       <div className="artikel"><Markdown text={post.body} /></div>
       {darfAendern && (
         <div className="beitrag__aktionen">
-          <Link className="btn" to={`/editor/${encodeURIComponent(post.slug)}`}>Bearbeiten</Link>
-          {!frage && <button type="button" className="btn btn--gefahr" onClick={() => setFrage(true)}>Löschen</button>}
+          <Link className="btn" to={`/editor/${encodeURIComponent(post.slug)}`}>{t('Bearbeiten')}</Link>
+          {!frage && <button type="button" className="btn btn--gefahr" onClick={() => setFrage(true)}>{t('Löschen')}</button>}
           {ausModeration && <span className="tag">Moderation</span>}
           {frage && (
             <div className="bestaetigung" role="alertdialog" aria-labelledby="loesch-frage">
-              <p id="loesch-frage"><strong>Beitrag wirklich löschen?</strong> Das lässt sich nicht rückgängig machen.</p>
-              <button type="button" className="btn btn--gefahr" disabled={loescht} onClick={beiLoeschen}>{loescht ? 'Löscht …' : 'Ja, löschen'}</button>
-              <button type="button" className="btn btn--sekundaer" onClick={() => setFrage(false)}>Abbrechen</button>
+              <p id="loesch-frage"><strong>{t('Beitrag wirklich löschen?')}</strong> {t('Das lässt sich nicht rückgängig machen.')}</p>
+              <button type="button" className="btn btn--gefahr" disabled={loescht} onClick={beiLoeschen}>{loescht ? t('Löscht …') : t('Ja, löschen')}</button>
+              <button type="button" className="btn btn--sekundaer" onClick={() => setFrage(false)}>{t('Abbrechen')}</button>
             </div>
           )}
           {loeschFehler && <Meldung art="fehler">{loeschFehler}</Meldung>}
@@ -44,8 +45,8 @@ export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearb
       )}
       {bearbeitungslink && (
         <details className="bearbeitungslink">
-          <summary>Bearbeitungslink für ein anderes Gerät</summary>
-          <p>Mit diesem Link kannst Du den Beitrag auch in einem anderen Browser ändern oder löschen. Gib ihn nicht weiter, wer ihn hat, darf alles damit.</p>
+          <summary>{t('Bearbeitungslink für ein anderes Gerät')}</summary>
+          <p>{t('Mit diesem Link kannst Du den Beitrag auch in einem anderen Browser ändern oder löschen. Gib ihn nicht weiter, wer ihn hat, darf alles damit.')}</p>
           <code>{bearbeitungslink}</code>
         </details>
       )}
@@ -75,10 +76,10 @@ export function BeitragKommentare({ post, admin = false, nurLesen = false }) {
   };
   return (
     <section className="diskussion" id="kommentare" aria-labelledby="h-kommentare">
-      <h2 id="h-kommentare" className="diskussion__titel">Kommentare <span className="reiter__zahl">{kommentare.length}</span></h2>
+      <h2 id="h-kommentare" className="diskussion__titel">{t('Kommentare')} <span className="reiter__zahl">{kommentare.length}</span></h2>
       {fehler && <Meldung art="fehler">{fehler}</Meldung>}
       {kommentare.length === 0
-        ? <p>Noch keine Kommentare.{nurLesen ? '' : ' Schreib den ersten!'}</p>
+        ? <p>{t('Noch keine Kommentare.')}{nurLesen ? '' : ` ${t('Schreib den ersten!')}`}</p>
         : (
           <ol className="diskussion__liste liste-schlicht">
             {kommentare.map((c) => (
@@ -86,8 +87,8 @@ export function BeitragKommentare({ post, admin = false, nurLesen = false }) {
             ))}
           </ol>
         )}
-      {nurLesen ? <KommVorbei ebene={3} titel="Mitreden? Komm vorbei!" /> : (
-        <KommentarFormular titel="Kommentar schreiben" senden={(d) => api.beitragKommentieren(post.id, d)}
+      {nurLesen ? <KommVorbei ebene={3} titel={t('Mitreden? Komm vorbei!')} /> : (
+        <KommentarFormular titel={t('Kommentar schreiben')} senden={(d) => api.beitragKommentieren(post.id, d)}
           schluessel={tokenSchluessel.beitragKommentar}
           beiNeu={(k) => { setTokens((t) => ({ ...t, [k.id]: true })); setKommentare((alt) => [...alt, k]); }} />
       )}
@@ -105,7 +106,7 @@ export default function Beitrag() {
   const [loescht, setLoescht] = useState(false);
   const [loeschFehler, setLoeschFehler] = useState('');
   const post = l.daten && !l.daten.redirectTo ? l.daten : null;
-  useTitel(post?.title || 'Beitrag');
+  useTitel(post?.title || t('Beitrag'));
 
   // Alter Slug: auf die neue Adresse umleiten und dabei den Bearbeiten-Fragmentteil behalten.
   const umleitung = l.daten?.redirectTo;
@@ -127,8 +128,8 @@ export default function Beitrag() {
     }
   }, [id, nurLesen]);
 
-  if (umleitung || (l.laedt && !l.daten)) return <div className="container abschnitt"><Laden text="Beitrag wird geladen …" /></div>;
-  if (l.fehler?.status === 404) return <NichtGefunden text="Diesen Beitrag gibt es nicht, oder er wurde gelöscht." />;
+  if (umleitung || (l.laedt && !l.daten)) return <div className="container abschnitt"><Laden text={t('Beitrag wird geladen …')} /></div>;
+  if (l.fehler?.status === 404) return <NichtGefunden text={t('Diesen Beitrag gibt es nicht, oder er wurde gelöscht.')} />;
   if (l.fehler) return <div className="container abschnitt"><FehlerBox fehler={l.fehler} erneut={l.neuLaden} /></div>;
 
   const darfAendern = !nurLesen && (!!token || admin);

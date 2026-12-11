@@ -134,6 +134,9 @@ a.tag:hover { background: var(--tuerkis-hell); color: var(--schwarz); }
 .nav__link { display: inline-block; padding: 0.3rem 0.5rem; color: var(--creme); font-family: var(--font-graffiti); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none; border-bottom: 4px solid transparent; }
 .nav__link:hover { color: var(--tuerkis-hell); border-bottom-color: var(--tuerkis-hell); }
 .nav__link[aria-current="page"] { color: var(--schwarz); background: var(--tuerkis); transform: rotate(-1.5deg); border-bottom-color: var(--creme); }
+.nav__sprache { padding: 0.25rem 0.55rem; color: var(--creme); background: transparent; border: 3px solid var(--creme); font-family: var(--font-graffiti); font-size: 0.85rem; letter-spacing: 0.06em; cursor: pointer; }
+.nav__sprache:hover { color: var(--schwarz); background: var(--tuerkis-hell); border-color: var(--tuerkis-hell); }
+.nav__sprache:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
 
 /* Footer */
 .footer { margin-top: var(--abstand-8); background: var(--schwarz); color: var(--creme); border-top: var(--kontur-dick) solid var(--creme); padding-block: var(--abstand-7); font-size: var(--schrift-klein); }

@@ -1,6 +1,7 @@
 // Kleiner Router auf der History-API (ADR 0003).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { istInternerPfad, matchRoute } from './lib/routes.js';
+import { t } from './lib/i18n.js';
 
 const RouterKontext = createContext(null);
 
@@ -64,7 +65,7 @@ export function Link({ to, children, onClick, ...rest }) {
 }
 
 /** Warnt bei ungespeicherten Änderungen: beim Schließen des Tabs und bei Navigation in der App. */
-export function useUnsavedWarnung(aktiv, text = 'Du hast ungespeicherte Änderungen. Wirklich verlassen?') {
+export function useUnsavedWarnung(aktiv, text = t('Du hast ungespeicherte Änderungen. Wirklich verlassen?')) {
   useEffect(() => {
     if (!aktiv) return undefined;
     const beiUnload = (e) => { e.preventDefault(); e.returnValue = ''; };

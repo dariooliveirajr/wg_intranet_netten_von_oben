@@ -4,6 +4,8 @@ import { useModeration } from './auth.jsx';
 import { Meldung } from './components.jsx';
 import { useNurLesen } from './modus.jsx';
 import { Stand, Stempel } from './nurlesen.jsx';
+import { t } from './lib/i18n.js';
+import { SprachUmschalter } from './sprache.jsx';
 
 const AKTIV = {
   start: ['start'],
@@ -27,17 +29,18 @@ export function Navigation() {
           <span>Die Netten von Oben</span>
         </Link>
         <button type="button" className="nav__umschalter" aria-expanded={offen} aria-controls="hauptmenue" onClick={() => setOffen((o) => !o)}>
-          {offen ? 'Schließen' : 'Menü'}
+          {offen ? t('Schließen') : t('Menü')}
         </button>
-        <nav aria-label="Hauptnavigation" id="hauptmenue" className={`nav__menue${offen ? ' nav__menue--offen' : ''}`}>
+        <nav aria-label={t('Hauptnavigation')} id="hauptmenue" className={`nav__menue${offen ? ' nav__menue--offen' : ''}`}>
           <ul className="nav__liste">
-            <li><Link className="nav__link" to="/" {...aktiv(route, 'start')}>Start</Link></li>
+            <li><Link className="nav__link" to="/" {...aktiv(route, 'start')}>{t('Start')}</Link></li>
             <li><Link className="nav__link" to="/blog" {...aktiv(route, 'blog')}>Blog</Link></li>
-            <li><Link className="nav__link" to="/vorschlaege" {...aktiv(route, 'vorschlaege')}>Vorschläge</Link></li>
+            <li><Link className="nav__link" to="/vorschlaege" {...aktiv(route, 'vorschlaege')}>{t('Vorschläge')}</Link></li>
             <li><Link className="nav__link" to="/#apps">Apps</Link></li>
+            <li><SprachUmschalter /></li>
             {nurLesen
               ? <li><Stempel klein /></li>
-              : <li><Link className="btn nav__schreiben" to="/editor" {...aktiv(route, 'schreiben')}>Beitrag schreiben</Link></li>}
+              : <li><Link className="btn nav__schreiben" to="/editor" {...aktiv(route, 'schreiben')}>{t('Beitrag schreiben')}</Link></li>}
           </ul>
         </nav>
       </div>
@@ -57,8 +60,8 @@ export function ModerationZugang() {
   if (admin) {
     return (
       <p className="footer__moderation">
-        <span>Moderation ist aktiv: Du kannst jeden Beitrag bearbeiten und löschen.</span>{' '}
-        <button type="button" className="footer__knopf" onClick={() => abmelden().catch(() => {})}>Moderation beenden</button>
+        <span>{t('Moderation ist aktiv: Du kannst jeden Beitrag bearbeiten und löschen.')}</span>{' '}
+        <button type="button" className="footer__knopf" onClick={() => abmelden().catch(() => {})}>{t('Moderation beenden')}</button>
       </p>
     );
   }
@@ -74,12 +77,12 @@ export function ModerationZugang() {
       <button type="button" className="footer__knopf" aria-expanded={offen} aria-controls="moderation-formular" onClick={() => setOffen((o) => !o)}>Moderation</button>
       {offen && (
         <form id="moderation-formular" className="footer__formular" onSubmit={senden} noValidate>
-          <p>Nur für die Moderation der WG. Das Passwort kennt, wer den Server betreibt.</p>
+          <p>{t('Nur für die Moderation der WG. Das Passwort kennt, wer den Server betreibt.')}</p>
           <div aria-live="polite">{fehler && <Meldung art="fehler">{fehler}</Meldung>}</div>
-          <label htmlFor="moderation-passwort">Moderationspasswort</label>
+          <label htmlFor="moderation-passwort">{t('Moderationspasswort')}</label>
           <div className="footer__zeile">
             <input id="moderation-passwort" type="password" autoComplete="current-password" value={passwort} onChange={(e) => setPasswort(e.target.value)} required />
-            <button className="btn btn--sekundaer" type="submit" disabled={sendet || !passwort}>{sendet ? 'Prüft …' : 'Anmelden'}</button>
+            <button className="btn btn--sekundaer" type="submit" disabled={sendet || !passwort}>{sendet ? t('Prüft …') : t('Anmelden')}</button>
           </div>
         </form>
       )}
@@ -95,24 +98,24 @@ export function Footer() {
         <div className="footer__raster">
           <div>
             <p className="footer__titel">Die Netten von Oben</p>
-            <p>Das Intranet unserer WG. Läuft bei uns im Haus, im WLAN, ohne Cloud und ohne Werbung.</p>
+            <p>{t('Das Intranet unserer WG. Läuft bei uns im Haus, im WLAN, ohne Cloud und ohne Werbung.')}</p>
           </div>
           <div>
-            <p className="footer__titel">Hier lang</p>
+            <p className="footer__titel">{t('Hier lang')}</p>
             <ul className="liste-schlicht">
               <li><Link to="/blog">Blog</Link></li>
-              <li><Link to="/vorschlaege">Vorschläge</Link></li>
+              <li><Link to="/vorschlaege">{t('Vorschläge')}</Link></li>
               <li><Link to="/#apps">Apps</Link></li>
-              <li><Link to="/#haltung">Unsere Haltung</Link></li>
+              <li><Link to="/#haltung">{t('Unsere Haltung')}</Link></li>
               <li><a href="/styleguide.html">Styleguide</a></li>
             </ul>
           </div>
           <div>
-            <p className="footer__titel">Unsere Haltung</p>
-            <p>Kein Platz für Nazis. Alle Menschen willkommen. Gegen Krieg und Polizeigewalt.</p>
+            <p className="footer__titel">{t('Unsere Haltung')}</p>
+            <p>{t('Kein Platz für Nazis. Alle Menschen willkommen. Gegen Krieg und Polizeigewalt.')}</p>
           </div>
         </div>
-        <p className="footer__klein">Gemalt, gebaut und gepflegt von den Netten von Oben.</p>
+        <p className="footer__klein">{t('Gemalt, gebaut und gepflegt von den Netten von Oben.')}</p>
         {nurLesen ? <Stand /> : <ModerationZugang />}
       </div>
     </footer>

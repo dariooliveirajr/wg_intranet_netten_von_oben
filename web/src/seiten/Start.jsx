@@ -5,6 +5,7 @@ import { Link } from '../router.jsx';
 import { FehlerBox, Laden, Leer, PostKarte } from '../components.jsx';
 import { useNurLesen } from '../modus.jsx';
 import { KommVorbei, Stempel } from '../nurlesen.jsx';
+import { t } from '../lib/i18n.js';
 
 export const HALTUNG = [
   {
@@ -70,12 +71,12 @@ function AlternativSticker({ eintrag }) {
     <li className="alternativ__eintrag">
       <img className="sticker-bild alternativ__bild" src={eintrag.bild} alt="" width="176" height="176" loading="lazy" />
       <div>
-        <h3>{eintrag.sticker}</h3>
-        <p>{eintrag.text}</p>
+        <h3>{t(eintrag.sticker)}</h3>
+        <p>{t(eintrag.text)}</p>
         <button type="button" className="alternativ__knopf" aria-expanded={offen} aria-controls={id} onClick={() => setOffen((o) => !o)}>
-          {offen ? 'Kleingedrucktes zuklappen' : 'Kleingedrucktes'}
+          {offen ? t('Kleingedrucktes zuklappen') : t('Kleingedrucktes')}
         </button>
-        <p id={id} className="alternativ__klein" hidden={!offen}>{eintrag.klein}</p>
+        <p id={id} className="alternativ__klein" hidden={!offen}>{t(eintrag.klein)}</p>
       </div>
     </li>
   );
@@ -86,12 +87,12 @@ export function Alternativ() {
   return (
     <section className="abschnitt alternativ" id="alternativ" aria-labelledby="h-alternativ">
       <div className="container">
-        <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
-        <p className="alternativ__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern.</p>
+        <h2 id="h-alternativ" className="graffiti">{t('Wir sind ja sooo alternativ')}</h2>
+        <p className="alternativ__einleitung">{t('Eine ehrliche Selbstauskunft, mit einem Augenzwinkern.')}</p>
         <ul className="alternativ__liste liste-schlicht">
           {ALTERNATIV.map((e) => <AlternativSticker key={e.id} eintrag={e} />)}
         </ul>
-        <p className="alternativ__fuss">Psst: Auf dieser Seite sind noch ein paar Überraschungen versteckt. Viel Spaß beim Suchen!</p>
+        <p className="alternativ__fuss">{t('Psst: Auf dieser Seite sind noch ein paar Überraschungen versteckt. Viel Spaß beim Suchen!')}</p>
       </div>
     </section>
   );
@@ -105,8 +106,8 @@ export function AppKachel({ app }) {
       <h3 className="karte__titel">{app.name}</h3>
       <p>{app.description}</p>
       {extern
-        ? <a className="btn btn--sekundaer" href={app.url} target="_blank" rel="noopener noreferrer">Öffnen<span className="sr-only">: {app.name}</span></a>
-        : <Link className="btn btn--sekundaer" to={app.url}>Öffnen<span className="sr-only">: {app.name}</span></Link>}
+        ? <a className="btn btn--sekundaer" href={app.url} target="_blank" rel="noopener noreferrer">{t('Öffnen')}<span className="sr-only">: {app.name}</span></a>
+        : <Link className="btn btn--sekundaer" to={app.url}>{t('Öffnen')}<span className="sr-only">: {app.name}</span></Link>}
     </li>
   );
 }
@@ -115,15 +116,15 @@ export function Haltung() {
   return (
     <section className="abschnitt haltung" id="haltung" aria-labelledby="h-haltung">
       <div className="container">
-        <h2 id="h-haltung" className="graffiti">Unsere Haltung</h2>
-        <p className="haltung__einleitung">Wir sind keine Partei und kein Verein, nur eine WG. Aber neutral sind wir nicht. Das hier steht an unserer Wand und in unserem Kopf:</p>
+        <h2 id="h-haltung" className="graffiti">{t('Unsere Haltung')}</h2>
+        <p className="haltung__einleitung">{t('Wir sind keine Partei und kein Verein, nur eine WG. Aber neutral sind wir nicht. Das hier steht an unserer Wand und in unserem Kopf:')}</p>
         <ul className="haltung__liste liste-schlicht">
           {HALTUNG.map((h) => (
             <li key={h.id} className="haltung__eintrag">
               <img className="sticker-bild" src={h.bild} alt="" width="176" height="176" loading="lazy" />
               <div>
-                <h3>{h.titel}</h3>
-                <p>{h.text}</p>
+                <h3>{t(h.titel)}</h3>
+                <p>{t(h.text)}</p>
               </div>
             </li>
           ))}
@@ -147,18 +148,16 @@ export function Willkommen() {
           </div>
           {nurLesen ? (
             <p className="hero__text">
-              Willkommen im Intranet unserer WG, heute ausnahmsweise auch für Dich da draußen. Lies, was oben im Haus so passiert,
-              was wir uns vorgenommen haben und worüber wir gerade streiten. Anfassen ist nicht, nur gucken.
+              {t('Willkommen im Intranet unserer WG, heute ausnahmsweise auch für Dich da draußen. Lies, was oben im Haus so passiert, was wir uns vorgenommen haben und worüber wir gerade streiten. Anfassen ist nicht, nur gucken.')}
             </p>
           ) : (
             <p className="hero__text">
-              Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert.
-              Schreib einen Beitrag, lies, was die anderen so treiben, und bring Deine Ideen mit.
+              {t('Willkommen im Intranet der WG. Hier gibt es den Blog, unsere Apps und alles, was oben im Haus passiert. Schreib einen Beitrag, lies, was die anderen so treiben, und bring Deine Ideen mit.')}
             </p>
           )}
           <div className="zeile">
-            <Link className="btn" to="/blog">Zum Blog</Link>
-            <a className="btn btn--sekundaer" href="#apps">Alle Apps</a>
+            <Link className="btn" to="/blog">{t('Zum Blog')}</Link>
+            <a className="btn btn--sekundaer" href="#apps">{t('Alle Apps')}</a>
           </div>
         </div>
         <div className="hero__sticker" aria-hidden="true">
@@ -173,10 +172,10 @@ export function Willkommen() {
 export function AppsAbschnitt({ apps, fehler, laedt, erneut }) {
   return (
     <section className="abschnitt container" id="apps" aria-labelledby="h-apps">
-      <h2 id="h-apps" className="graffiti">Unsere Apps</h2>
-      {laedt ? <Laden text="Apps werden geladen …" />
+      <h2 id="h-apps" className="graffiti">{t('Unsere Apps')}</h2>
+      {laedt ? <Laden text={t('Apps werden geladen …')} />
         : fehler ? <FehlerBox fehler={fehler} erneut={erneut} />
-        : !apps?.length ? <Leer titel="Noch keine Apps"><p>Sobald es hier Putzplan, Einkaufsliste und Co. gibt, tauchen sie an dieser Stelle auf.</p></Leer>
+        : !apps?.length ? <Leer titel={t('Noch keine Apps')}><p>{t('Sobald es hier Putzplan, Einkaufsliste und Co. gibt, tauchen sie an dieser Stelle auf.')}</p></Leer>
         : <ul className="raster liste-schlicht">{apps.map((a) => <AppKachel key={a.name} app={a} />)}</ul>}
     </section>
   );
@@ -186,16 +185,16 @@ export function NeuesteBeitraege({ daten, fehler, laedt, erneut }) {
   const nurLesen = useNurLesen();
   return (
     <section className="abschnitt container" aria-labelledby="h-neu">
-      <h2 id="h-neu" className="graffiti">Neu im Blog</h2>
-      {laedt ? <Laden text="Beiträge werden geladen …" />
+      <h2 id="h-neu" className="graffiti">{t('Neu im Blog')}</h2>
+      {laedt ? <Laden text={t('Beiträge werden geladen …')} />
         : fehler ? <FehlerBox fehler={fehler} erneut={erneut} />
         : !daten?.posts?.length ? (nurLesen
-          ? <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Wir sind wohl gerade beim Pilates.</p></Leer>
-          : <Leer titel="Noch nichts da"><p>Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.</p><Link className="btn" to="/editor">Beitrag schreiben</Link></Leer>)
+          ? <Leer titel={t('Noch nichts da')}><p>{t('Der Blog ist noch leer. Wir sind wohl gerade beim Pilates.')}</p></Leer>
+          : <Leer titel={t('Noch nichts da')}><p>{t('Der Blog ist noch leer. Schreib den ersten Beitrag, Du brauchst dafür kein Konto.')}</p><Link className="btn" to="/editor">{t('Beitrag schreiben')}</Link></Leer>)
         : (
           <>
             <div className="raster">{daten.posts.slice(0, 3).map((p) => <PostKarte key={p.id} post={p} />)}</div>
-            <p className="mehr"><Link className="btn btn--sekundaer" to="/blog">Alle Beiträge</Link></p>
+            <p className="mehr"><Link className="btn btn--sekundaer" to="/blog">{t('Alle Beiträge')}</Link></p>
           </>
         )}
     </section>
@@ -216,7 +215,7 @@ export default function Start() {
   return (
     <>
       <Willkommen />
-      {nurLesen && <section className="abschnitt container" aria-label="Mitmachen"><KommVorbei /></section>}
+      {nurLesen && <section className="abschnitt container" aria-label={t('Mitmachen')}><KommVorbei /></section>}
       <NeuesteBeitraege {...posts} erneut={posts.neuLaden} />
       <AppsAbschnitt apps={apps.daten} fehler={apps.fehler} laedt={apps.laedt} erneut={apps.neuLaden} />
       <Alternativ />

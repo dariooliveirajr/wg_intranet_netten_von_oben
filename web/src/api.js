@@ -3,12 +3,13 @@ import { baueQuery } from './lib/routes.js';
 import { holeStimmkennung } from './lib/token.js';
 import { NUR_LESEN } from './lib/modus.js';
 import { postNachSlug, postsListe, vorschlaegeListe, vorschlagNachId } from './lib/snapshot.js';
+import { holeSprache, t } from './lib/i18n.js';
 
 export class ApiFehler extends Error {
   constructor(message, status) { super(message); this.name = 'ApiFehler'; this.status = status; }
 }
 
-const STANDARDTEXTE = {
+export const STANDARDTEXTE = {
   400: 'Die Eingabe passt nicht. Bitte prüfe sie noch einmal.',
   401: 'Das Passwort stimmt nicht.',
   403: 'Das darfst Du leider nicht.',
@@ -21,15 +22,16 @@ const STANDARDTEXTE = {
 
 export function fehlertext(status, daten) {
   if (daten && typeof daten.error === 'string' && daten.error) return daten.error;
-  if (STANDARDTEXTE[status]) return STANDARDTEXTE[status];
-  if (status >= 500) return 'Auf dem Server ist etwas schiefgegangen. Versuch es gleich noch einmal.';
-  return `Unerwarteter Fehler (${status}).`;
+  if (STANDARDTEXTE[status]) return t(STANDARDTEXTE[status]);
+  if (status >= 500) return t('Auf dem Server ist etwas schiefgegangen. Versuch es gleich noch einmal.');
+  return t('Unerwarteter Fehler ({status}).', { status });
 }
 
 async function anfrage(methode, pfad, { json, roh, typ, token, stimme } = {}) {
   const headers = {};
   if (token) headers['X-Edit-Token'] = token;
   if (stimme) headers['X-Voter-Id'] = holeStimmkennung();
+  if (holeSprache() === 'en') headers['X-Sprache'] = 'en'; // Fehlermeldungen des Servers auf Englisch
   let body;
   if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
   else if (roh !== undefined) { headers['Content-Type'] = typ; body = roh; }
@@ -38,7 +40,7 @@ async function anfrage(methode, pfad, { json, roh, typ, token, stimme } = {}) {
   try {
     res = await fetch(pfad, { method: methode, headers, body, credentials: 'same-origin' });
   } catch {
-    throw new ApiFehler('Der Server ist gerade nicht erreichbar. Bist Du noch im WLAN?', 0);
+    throw new ApiFehler(t('Der Server ist gerade nicht erreichbar. Bist Du noch im WLAN?'), 0);
   }
   if (res.status === 204) { await res.text().catch(() => ''); return null; }
   let daten = null;
@@ -81,7 +83,7 @@ function datei(name) {
       return r.json();
     }).catch((e) => {
       cache.delete(name);
-      throw e instanceof ApiFehler ? e : new ApiFehler('Die Daten konnten nicht geladen werden. Versuch es gleich noch einmal.', 0);
+      throw e instanceof ApiFehler ? e : new ApiFehler(t('Die Daten konnten nicht geladen werden. Versuch es gleich noch einmal.'), 0);
     }));
   }
   return cache.get(name);
@@ -89,7 +91,7 @@ function datei(name) {
 const alsApiFehler = (fn) => (...a) => Promise.resolve().then(() => fn(...a)).catch((e) => {
   throw e instanceof ApiFehler ? e : new ApiFehler(e.message, e.status || 500);
 });
-const nurLesen = () => Promise.reject(new ApiFehler('Das ist die Nur-Lese-Ansicht. Schreiben geht nur bei uns im WLAN.', 403));
+const nurLesen = () => Promise.reject(new ApiFehler(t('Das ist die Nur-Lese-Ansicht. Schreiben geht nur bei uns im WLAN.'), 403));
 
 export const snapshotApi = {
   apps: () => datei('apps'),

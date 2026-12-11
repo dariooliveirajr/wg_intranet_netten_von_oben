@@ -225,3 +225,36 @@ test('Editor: bestehender Beitrag füllt das Formular, Vorschau nutzt den Render
   assert.match(out, />Speichern<\/button>/);
   assert.ok(!out.includes('Ungespeicherte Änderungen'));
 });
+
+test('Englisch: Konstanten der Seiten sind übersetzt', () => {
+  const EN_ = (k) => E.I18n.t(k, undefined, 'en') !== k || k === 'Chef de Pasta' || k === 'Pilates & Matcha';
+  const texte = [
+    ...Object.values(E.STATUS_TEXT), ...E.REITER.map(([, x]) => x), ...E.SORTIERUNG.map(([, x]) => x), E.STEMPEL_TEXT,
+    ...E.HALTUNG.flatMap((h) => [h.titel, h.text]), ...E.ALTERNATIV.flatMap((a) => [a.sticker, a.text, a.klein]),
+  ];
+  assert.deepEqual(texte.filter((k) => !EN_(k)), []);
+});
+
+test('Englisch: App rendert übersetzt, mit Umschalter zurück auf Deutsch', () => {
+  try {
+    const start = renderToString(h(E.App, { url: '/', moderation: KEINE_MODERATION, sprache: 'en' }));
+    const nav = /<nav[^]*?<\/nav>/.exec(start)[0];
+    assert.match(nav, />Home</);
+    assert.match(nav, />Suggestions</);
+    assert.match(nav, />Write a post</);
+    assert.match(nav, /lang="de"[^>]*aria-label="Auf Deutsch umschalten"[^>]*>DE</);
+    assert.match(start, /Where we stand/);
+    assert.doesNotMatch(start, /Beitrag schreiben|Unsere Haltung|Hauptnavigation/);
+    const blog = renderToString(h(E.App, { url: '/blog', moderation: KEINE_MODERATION, sprache: 'en' }));
+    assert.match(blog, /Search the blog/);
+    const editor = renderToString(h(E.App, { url: '/editor', moderation: KEINE_MODERATION, sprache: 'en' }));
+    assert.match(editor, /Your name/);
+    assert.match(editor, /Before you start writing:/);
+    assert.match(renderToString(mitRouter(h(E.PostKarte, { post: { ...post, commentCount: 2 } }))), />30 November 2026<\/time> · by tester · 2 comments</);
+  } finally {
+    E.I18n.setzeSprache('de');
+  }
+  const de = renderToString(h(E.App, { url: '/', moderation: KEINE_MODERATION }));
+  assert.match(de, /lang="en"[^>]*aria-label="Switch to English"[^>]*>EN</);
+  assert.match(de, />Beitrag schreiben</);
+});

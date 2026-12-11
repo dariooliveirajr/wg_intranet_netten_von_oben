@@ -1,6 +1,7 @@
 // Easter Eggs: Konami-Code, geheime Wörter, fünfmal aufs Logo klicken. Alles harmlos und abschaltbar per Neuladen.
 import { useEffect, useRef, useState } from 'react';
 import { GEHEIMWOERTER, KONAMI, KONAMI_TEXT, LOGO_KLICKS, LOGO_TEXT, folgenErkenner, klickZaehler } from './lib/spass.js';
+import { t } from './lib/i18n.js';
 
 const MATCHA_MS = 12_000;
 const ANZEIGE_MS = 6_000;
@@ -31,13 +32,13 @@ export function EasterEggs() {
       if (e.ctrlKey || e.metaKey || e.altKey || istEingabe(e.target)) return;
       const treffer = erkenner.taste(e.key);
       if (!treffer) return;
-      if (treffer === 'konami') { zeige(KONAMI_TEXT); matcha(); return; }
+      if (treffer === 'konami') { zeige(t(KONAMI_TEXT)); matcha(); return; }
       const ei = GEHEIMWOERTER[treffer];
-      zeige(ei.text);
+      zeige(t(ei.text));
       if (ei.modus === 'matcha') matcha();
     };
     const beiKlick = (e) => {
-      if (e.target instanceof Element && e.target.closest('.nav__marke') && logo()) zeige(LOGO_TEXT);
+      if (e.target instanceof Element && e.target.closest('.nav__marke') && logo()) zeige(t(LOGO_TEXT));
     };
     window.addEventListener('keydown', beiTaste);
     document.addEventListener('click', beiKlick);
