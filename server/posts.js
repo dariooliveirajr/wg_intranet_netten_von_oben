@@ -98,7 +98,24 @@ function validate(body) {
     }
     coverImage = body.coverImage;
   }
-  return { authorName, title, text, tags, coverImage };
+  // Fokuspunkt nur mit Titelbild; ohne Angabe gilt die Bildmitte.
+  let coverFocus = null;
+  if (coverImage && body.coverFocus !== undefined && body.coverFocus !== null) {
+    const f = body.coverFocus;
+    const prozent = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
+    if (typeof f !== 'object' || Array.isArray(f) || !prozent(f.x) || !prozent(f.y)) {
+      throw new HttpError(400, 'Der Bildausschnitt muss aus zwei ganzen Zahlen von 0 bis 100 bestehen.');
+    }
+    coverFocus = { x: f.x, y: f.y };
+  }
+  return { authorName, title, text, tags, coverImage, coverFocus };
+}
+
+/** Fokuspunkt aus einer Datenbankzeile: { x, y } in Prozent oder null (Bildmitte, auch bei alten Datenbanken). */
+export function fokusAusZeile(r) {
+  return r.cover_image && Number.isInteger(r.cover_focus_x) && Number.isInteger(r.cover_focus_y)
+    ? { x: r.cover_focus_x, y: r.cover_focus_y }
+    : null;
 }
 
 export function registerPosts(router, { db, postLimiter }) {
@@ -128,6 +145,7 @@ export function registerPosts(router, { db, postLimiter }) {
         author: r.author,
         tags: tags.get(r.id),
         coverImage: r.cover_image,
+        coverFocus: fokusAusZeile(r),
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       };
@@ -221,10 +239,11 @@ export function registerPosts(router, { db, postLimiter }) {
     const id = transaction(db, () => {
       const r = db
         .prepare(
-          `INSERT INTO posts (slug, title, body, excerpt, cover_image, published, author_name, edit_token_hash, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+          `INSERT INTO posts (slug, title, body, excerpt, cover_image, cover_focus_x, cover_focus_y, published, author_name, edit_token_hash, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
         )
-        .run(uniqueSlug(v.title), v.title, v.text, makeExcerpt(v.text), v.coverImage, v.authorName, hashToken(editToken), now, now);
+        .run(uniqueSlug(v.title), v.title, v.text, makeExcerpt(v.text), v.coverImage, v.coverFocus?.x ?? null, v.coverFocus?.y ?? null,
+          v.authorName, hashToken(editToken), now, now);
       const pid = Number(r.lastInsertRowid);
       saveTags(pid, v.tags);
       return pid;
@@ -244,8 +263,9 @@ export function registerPosts(router, { db, postLimiter }) {
         db.prepare('DELETE FROM slug_redirects WHERE old_slug = ?').run(slug);
       }
       db.prepare(
-        `UPDATE posts SET slug = ?, title = ?, body = ?, excerpt = ?, cover_image = ?, author_name = ?, updated_at = ? WHERE id = ?`,
-      ).run(slug, v.title, v.text, makeExcerpt(v.text), v.coverImage, v.authorName, new Date().toISOString(), row.id);
+        `UPDATE posts SET slug = ?, title = ?, body = ?, excerpt = ?, cover_image = ?, cover_focus_x = ?, cover_focus_y = ?, author_name = ?, updated_at = ? WHERE id = ?`,
+      ).run(slug, v.title, v.text, makeExcerpt(v.text), v.coverImage, v.coverFocus?.x ?? null, v.coverFocus?.y ?? null,
+        v.authorName, new Date().toISOString(), row.id);
       saveTags(row.id, v.tags);
     });
     sendJson(ctx.res, 200, serialize([getById(row.id)], true)[0]);

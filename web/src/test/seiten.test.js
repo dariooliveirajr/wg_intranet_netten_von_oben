@@ -118,6 +118,29 @@ test('Beitragsseite: Markdown sicher, Buttons nur mit Bearbeitungsrecht, Autorna
   assert.match(xss, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
+test('Titelbild: Karte schneidet um den Fokuspunkt zu, die Beitragsseite zeigt es ganz', () => {
+  const karte = (p) => renderToString(mitRouter(h(E.PostKarte, { post: { ...post, ...p } })));
+  assert.match(karte({ coverFocus: { x: 30, y: 10 } }), /class="post-karte__bild"[^>]*style="object-position:30% 10%"/);
+  assert.doesNotMatch(karte({ coverFocus: null }), /object-position/);
+  const seite = renderToString(mitRouter(h(E.BeitragAnsicht, { post: { ...post, coverFocus: { x: 30, y: 10 } } })));
+  assert.match(seite, /class="beitrag__cover"/);
+  assert.doesNotMatch(seite, /object-position/);
+});
+
+test('Editor: Bildausschnitt per Fokuspunkt, mit Kartenvorschau und Zurücksetzen', () => {
+  const start = { authorName: 'Sam', title: 'T', body: 'x', tagsText: '', coverImage: '/uploads/x.png', coverFocus: { x: 30, y: 10 } };
+  const out = renderToString(mitRouter(h(E.EditorFormular, { start, istNeu: false, postId: 3, token: 'tok' })));
+  assert.match(out, /Bildausschnitt für die Karte wählen\. Jetzt: 30 % von links, 10 % von oben/);
+  assert.match(out, /class="fokus-waehler__punkt" style="left:30%;top:10%"/);
+  assert.match(out, /So schneidet die Karte zu/);
+  assert.match(out, /Ausschnitt zurücksetzen/);
+  const mitte = renderToString(mitRouter(h(E.EditorFormular, { start: { ...start, coverFocus: null }, istNeu: false, postId: 3, token: 'tok' })));
+  assert.match(mitte, /Jetzt: Bildmitte/);
+  assert.doesNotMatch(mitte, /Ausschnitt zurücksetzen/);
+  const ohneBild = renderToString(mitRouter(h(E.EditorFormular, { start: { ...start, coverImage: '', coverFocus: null } })));
+  assert.doesNotMatch(ohneBild, /fokus-waehler/);
+});
+
 test('Beitragsseite: Bearbeitungslink zum Aufheben nur, wenn übergeben', () => {
   const R = (p) => renderToString(mitRouter(h(E.BeitragAnsicht, { post, darfAendern: true, ...p })));
   const out = R({ bearbeitungslink: 'http://wg.local/beitrag/kochen-fuer-alle#bearbeiten=abc' });

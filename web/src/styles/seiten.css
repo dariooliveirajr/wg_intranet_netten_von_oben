@@ -91,7 +91,8 @@ main { min-height: 60vh; }
 .beitrag__kopf > * + * { margin-top: var(--abstand-3); }
 .beitrag__titel { font-size: clamp(2rem, 1.2rem + 4vw, 3.6rem); color: var(--tuerkis); -webkit-text-stroke: 0.14em var(--schwarz); paint-order: stroke fill; text-shadow: 0.05em 0.06em 0 var(--schwarz); overflow-wrap: anywhere; }
 .beitrag__zurueck a, .beitrag__meta a { color: var(--link); }
-.beitrag__cover { width: 100%; max-height: 26rem; object-fit: cover; border: var(--kontur-dick) solid var(--schwarz); box-shadow: 0 0 0 var(--aussenrand-dick) var(--creme), 10px 10px 0 5px var(--schwarz); margin: var(--aussenrand-dick) var(--aussenrand-dick) var(--abstand-6); width: calc(100% - 2 * var(--aussenrand-dick)); }
+/* Das Titelbild steht im Beitrag immer ganz (Hoch- wie Querformat), nur in der Höhe begrenzt. */
+.beitrag__cover { display: block; width: auto; height: auto; max-width: calc(100% - 2 * var(--aussenrand-dick) - 15px); max-height: min(40rem, 80vh); border: var(--kontur-dick) solid var(--schwarz); box-shadow: 0 0 0 var(--aussenrand-dick) var(--creme), 10px 10px 0 5px var(--schwarz); margin: var(--aussenrand-dick) auto var(--abstand-6); }
 .beitrag__aktionen { display: flex; flex-wrap: wrap; gap: var(--abstand-4) var(--abstand-5); margin-top: var(--abstand-6); align-items: center; }
 .bestaetigung { display: flex; flex-wrap: wrap; gap: var(--abstand-4); align-items: center; padding: var(--abstand-4); background: var(--creme); color: var(--schwarz); border: var(--kontur-mittel) solid var(--schwarz); box-shadow: var(--schatten-klein); }
 .bestaetigung p { flex-basis: 100%; }
@@ -104,7 +105,7 @@ main { min-height: 60vh; }
 
 /* Editor */
 .editor { margin-top: var(--abstand-5); }
-.editor .formular-feld > label, .editor .formular-feld__label { color: var(--text); }
+.editor .formular-feld > label:not(.btn), .editor .formular-feld__label { color: var(--text); }
 .editor__meldungen { min-height: 2.2rem; }
 .editor__dirty { font-weight: 700; color: var(--fokus); }
 .editor__spalten { display: grid; gap: var(--abstand-6); grid-template-columns: 1fr; margin-bottom: var(--abstand-4); }
@@ -123,7 +124,16 @@ main { min-height: 60vh; }
 .editor__leer { color: #5a5348; font-style: italic; }
 .editor__zusatz { display: grid; gap: var(--abstand-5) var(--abstand-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); margin-top: var(--abstand-4); }
 .editor__cover { display: grid; gap: var(--abstand-3); justify-items: start; }
-.editor__cover img { max-height: 11rem; width: auto; border: 3px solid var(--schwarz); box-shadow: 4px 4px 0 var(--schwarz); }
+.fokus-waehler { display: grid; grid-template-columns: auto minmax(8rem, 14rem); gap: var(--abstand-3) var(--abstand-4); align-items: start; }
+.fokus-waehler__bild { position: relative; display: block; justify-self: start; width: fit-content; padding: 0; border: 3px solid var(--schwarz); box-shadow: 4px 4px 0 var(--schwarz); background: none; cursor: crosshair; line-height: 0; }
+.fokus-waehler__bild img { display: block; max-height: 16rem; max-width: 100%; width: auto; user-select: none; }
+.fokus-waehler__bild:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
+.fokus-waehler__punkt { position: absolute; width: 1.6rem; height: 1.6rem; transform: translate(-50%, -50%); border: 3px solid var(--creme); border-radius: 50%; box-shadow: 0 0 0 3px var(--schwarz), inset 0 0 0 3px var(--rot); pointer-events: none; }
+.fokus-waehler__karte { margin: 0; }
+.fokus-waehler__karte img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 3px solid var(--schwarz); }
+.fokus-waehler__karte figcaption { font-size: var(--schrift-klein); margin-top: var(--abstand-2); }
+.fokus-waehler .formular-feld__hilfe { grid-column: 1 / -1; }
+@media (max-width: 560px) { .fokus-waehler { grid-template-columns: 1fr; } }
 .editor__datei { justify-self: start; }
 #ed-cover:focus-visible + * { outline: 3px solid var(--fokus); }
 .editor .formular-feld__hilfe { color: var(--text); opacity: 0.9; }

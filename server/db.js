@@ -96,6 +96,11 @@ export const MIGRATIONS = [
   );
   CREATE INDEX idx_suggestion_comments_suggestion ON suggestion_comments(suggestion_id, created_at, id);
   `,
+  // 4 (ADR 0013): Fokuspunkt des Titelbilds in Prozent (0–100). NULL heißt Bildmitte.
+  `
+  ALTER TABLE posts ADD COLUMN cover_focus_x INTEGER;
+  ALTER TABLE posts ADD COLUMN cover_focus_y INTEGER;
+  `,
 ];
 
 export function migrate(db) {

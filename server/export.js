@@ -6,6 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ohneStandort } from './metadaten.js';
+import { fokusAusZeile } from './posts.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SCHEMA_MINDESTENS = 3;
@@ -35,7 +36,7 @@ export function leseInhalte(db) {
     .all()
     .map((r) => ({
       id: r.id, slug: r.slug, title: r.title, excerpt: r.excerpt, author: r.author_name, tags: tags.get(r.id) || [],
-      coverImage: r.cover_image, createdAt: r.created_at, updatedAt: r.updated_at, body: r.body,
+      coverImage: r.cover_image, coverFocus: fokusAusZeile(r), createdAt: r.created_at, updatedAt: r.updated_at, body: r.body,
     }));
   const redirects = Object.fromEntries(
     db.prepare('SELECT r.old_slug, p.slug FROM slug_redirects r JOIN posts p ON p.id = r.post_id WHERE p.published = 1').all().map((r) => [r.old_slug, r.slug]),
