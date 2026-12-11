@@ -566,3 +566,20 @@ describe('Kommentare unter Beiträgen', () => {
     assert.equal((await loesche(c.id, { cookie })).status, 404);
   });
 });
+
+describe('Fehlermeldungen auf Englisch (X-Sprache: en)', () => {
+  let t;
+  before(async () => (t = await startInstance()));
+  after(() => t.close());
+
+  test('feste und zusammengesetzte Meldungen, ohne Header weiter Deutsch', async () => {
+    const en = { 'x-sprache': 'en' };
+    assert.equal((await t.req('GET', '/api/posts/gibt-es-nicht', { headers: en })).json.error, 'Post not found.');
+    assert.equal((await t.req('GET', '/api/posts/gibt-es-nicht')).json.error, 'Beitrag nicht gefunden.');
+    const r = await t.req('POST', '/api/posts', { body: { authorName: 'A', title: '', body: 'x' }, headers: en });
+    assert.equal(r.status, 400);
+    assert.equal(r.json.error, 'The title must be 1 to 120 characters long.');
+    const tags = await t.req('POST', '/api/posts', { body: { authorName: 'A', title: 'T', body: 'x', tags: Array.from({ length: 9 }, (_, i) => `t${i}`) }, headers: en });
+    assert.equal(tags.json.error, 'At most 8 tags are allowed.');
+  });
+});

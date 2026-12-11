@@ -8,6 +8,7 @@ import { Markdown } from '../markdown.jsx';
 import { einfuegen, linkEinfuegen, pruefeBild, umschliessen, zeilenPraefix } from '../lib/editor.js';
 import { fokusAusKlick, fokusPerTaste, fokusPosition, MAX_TAGS, tagsAlsText, tagsAusText } from '../lib/format.js';
 import { bearbeitenLink, holeName, holeToken, merkeName, merkeToken } from '../lib/token.js';
+import { t } from '../lib/i18n.js';
 
 const LEER = { authorName: '', title: '', body: '', tagsText: '', coverImage: '', coverFocus: null };
 
@@ -19,8 +20,8 @@ function alsFormular(post) {
 export function Schreibhinweis() {
   return (
     <div className="meldung meldung--info hinweis-box">
-      <p><strong>Bevor Du losschreibst:</strong> Dein Beitrag ist sofort für alle im WLAN sichtbar, auch für Gäste. Ein Konto brauchst Du dafür nicht.</p>
-      <p>Bei uns darf fast alles stehen, nur zwei Dinge nicht: Hass gegen Menschen und Nazipropaganda. Solche Beiträge löscht die Moderation ohne lange Diskussion.</p>
+      <p><strong>{t('Bevor Du losschreibst:')}</strong> {t('Dein Beitrag ist sofort für alle im WLAN sichtbar, auch für Gäste. Ein Konto brauchst Du dafür nicht.')}</p>
+      <p>{t('Bei uns darf fast alles stehen, nur zwei Dinge nicht: Hass gegen Menschen und Nazipropaganda. Solche Beiträge löscht die Moderation ohne lange Diskussion.')}</p>
     </div>
   );
 }
@@ -44,15 +45,15 @@ export function FokusWaehler({ bild, fokus, beiAenderung }) {
   return (
     <div className="fokus-waehler">
       <button type="button" className="fokus-waehler__bild" onClick={klick} onKeyDown={taste} aria-describedby="ed-fokus-hilfe"
-        aria-label={`Bildausschnitt für die Karte wählen. Jetzt: ${fokus ? `${fokus.x} % von links, ${fokus.y} % von oben` : 'Bildmitte'}`}>
+        aria-label={t('Bildausschnitt für die Karte wählen. Jetzt: {stelle}', { stelle: fokus ? t('{x} % von links, {y} % von oben', fokus) : t('Bildmitte') })}>
         <img src={bild} alt="" draggable="false" />
         <span className="fokus-waehler__punkt" style={{ left: x, top: y }} aria-hidden="true" />
       </button>
       <figure className="fokus-waehler__karte">
-        <img src={bild} alt="Vorschau des Cover-Bilds" style={{ objectPosition: pos }} />
-        <figcaption>So schneidet die Karte zu</figcaption>
+        <img src={bild} alt={t('Vorschau des Cover-Bilds')} style={{ objectPosition: pos }} />
+        <figcaption>{t('So schneidet die Karte zu')}</figcaption>
       </figure>
-      <p id="ed-fokus-hilfe" className="formular-feld__hilfe">Klick auf das Gesicht oder das Wichtigste im Bild (oder Pfeiltasten). Im Beitrag selbst steht das Bild immer ganz.</p>
+      <p id="ed-fokus-hilfe" className="formular-feld__hilfe">{t('Klick auf das Gesicht oder das Wichtigste im Bild (oder Pfeiltasten). Im Beitrag selbst steht das Bild immer ganz.')}</p>
     </div>
   );
 }
@@ -85,11 +86,11 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
     setLaedtHoch(true); setFehler(''); setHinweis('');
     try {
       const { url } = await api.upload(datei);
-      if (alsCover) { setF((alt) => ({ ...alt, coverImage: url, coverFocus: null })); setHinweis('Cover-Bild hochgeladen. Klick auf das Gesicht oder das Wichtigste im Bild, damit die Karte dort zuschneidet.'); }
+      if (alsCover) { setF((alt) => ({ ...alt, coverImage: url, coverFocus: null })); setHinweis(t('Cover-Bild hochgeladen. Klick auf das Gesicht oder das Wichtigste im Bild, damit die Karte dort zuschneidet.')); }
       else {
         const alt = datei.name.replace(/\.[^.]+$/, '').replace(/[[\]]/g, '');
-        anwenden((t, a, b) => einfuegen(t, a, b, `![${alt || 'Bild'}](${url})`, true));
-        setHinweis('Bild eingefügt. Beschreib es im Text in den eckigen Klammern.');
+        anwenden((t, a, b) => einfuegen(t, a, b, `![${alt || t('Bild')}](${url})`, true));
+        setHinweis(t('Bild eingefügt. Beschreib es im Text in den eckigen Klammern.'));
       }
     } catch (e) { setFehler(e.message); }
     setLaedtHoch(false);
@@ -97,9 +98,9 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
 
   const speichern = async (e) => {
     e?.preventDefault();
-    if (!f.authorName.trim()) { setFehler('Bitte sag uns, wie Du heißt. Ein Spitzname reicht.'); document.getElementById('ed-name')?.focus(); return; }
-    if (!f.title.trim()) { setFehler('Bitte gib einen Titel ein.'); document.getElementById('ed-titel')?.focus(); return; }
-    if (!f.body.trim()) { setFehler('Der Text ist noch leer.'); feld.current?.focus(); return; }
+    if (!f.authorName.trim()) { setFehler(t('Bitte sag uns, wie Du heißt. Ein Spitzname reicht.')); document.getElementById('ed-name')?.focus(); return; }
+    if (!f.title.trim()) { setFehler(t('Bitte gib einen Titel ein.')); document.getElementById('ed-titel')?.focus(); return; }
+    if (!f.body.trim()) { setFehler(t('Der Text ist noch leer.')); feld.current?.focus(); return; }
     setSendet(true); setFehler(''); setHinweis('');
     try {
       const daten = { authorName: f.authorName.trim(), title: f.title.trim(), body: f.body, tags, coverImage: f.coverImage || null, coverFocus: f.coverImage ? f.coverFocus : null };
@@ -121,49 +122,49 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
       <div className="editor__meldungen" aria-live="polite">
         {fehler && <Meldung art="fehler">{fehler}</Meldung>}
         {!fehler && hinweis && <Meldung>{hinweis}</Meldung>}
-        {!fehler && !hinweis && dirty && <p className="editor__dirty">Ungespeicherte Änderungen</p>}
+        {!fehler && !hinweis && dirty && <p className="editor__dirty">{t('Ungespeicherte Änderungen')}</p>}
       </div>
 
       <div className="formular-feld">
-        <label htmlFor="ed-name">Dein Name</label>
+        <label htmlFor="ed-name">{t('Dein Name')}</label>
         <input id="ed-name" value={f.authorName} maxLength={40} autoComplete="nickname" onChange={(e) => setze('authorName', e.target.value)} required aria-describedby="ed-name-hilfe" />
-        <p id="ed-name-hilfe" className="formular-feld__hilfe">So steht es unter dem Beitrag. Ein Spitzname reicht.</p>
+        <p id="ed-name-hilfe" className="formular-feld__hilfe">{t('So steht es unter dem Beitrag. Ein Spitzname reicht.')}</p>
       </div>
 
       <div className="formular-feld">
-        <label htmlFor="ed-titel">Titel</label>
+        <label htmlFor="ed-titel">{t('Titel')}</label>
         <input id="ed-titel" value={f.title} maxLength={120} onChange={(e) => setze('title', e.target.value)} required />
       </div>
 
       <div className="editor__spalten">
         <div className="editor__schreiben">
           <div className="formular-feld">
-            <label htmlFor="ed-text">Text (Markdown)</label>
-            <div className="werkzeugleiste" role="toolbar" aria-label="Textformatierung" aria-controls="ed-text">
-              {knopf('F', 'Fett', () => anwenden((t, a, b) => umschliessen(t, a, b, '**', '**', 'fetter Text')), <strong>F</strong>)}
-              {knopf('K', 'Kursiv', () => anwenden((t, a, b) => umschliessen(t, a, b, '*', '*', 'kursiver Text')), <em>K</em>)}
-              {knopf('Link', 'Link einfügen', () => anwenden((t, a, b) => linkEinfuegen(t, a, b)))}
-              {knopf('Überschrift', 'Überschrift', () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '## ')))}
-              {knopf('• Liste', 'Aufzählung', () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '- ')))}
-              {knopf('1. Liste', 'Nummerierte Liste', () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '', true)))}
-              {knopf('Zitat', 'Zitat', () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '> ')))}
+            <label htmlFor="ed-text">{t('Text (Markdown)')}</label>
+            <div className="werkzeugleiste" role="toolbar" aria-label={t('Textformatierung')} aria-controls="ed-text">
+              {knopf(t('F'), t('Fett'), () => anwenden((t, a, b) => umschliessen(t, a, b, '**', '**', t('fetter Text'))), <strong>{t('F')}</strong>)}
+              {knopf(t('K'), t('Kursiv'), () => anwenden((t, a, b) => umschliessen(t, a, b, '*', '*', t('kursiver Text'))), <em>{t('K')}</em>)}
+              {knopf(t('Link'), t('Link einfügen'), () => anwenden((t, a, b) => linkEinfuegen(t, a, b)))}
+              {knopf(t('Überschrift'), t('Überschrift'), () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '## ')))}
+              {knopf(t('• Liste'), t('Aufzählung'), () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '- ')))}
+              {knopf(t('1. Liste'), t('Nummerierte Liste'), () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '', true)))}
+              {knopf(t('Zitat'), t('Zitat'), () => anwenden((t, a, b) => zeilenPraefix(t, a, b, '> ')))}
               <label className={`werkzeug werkzeug--datei${laedtHoch ? ' werkzeug--aus' : ''}`}>
-                {laedtHoch ? 'Lädt hoch …' : 'Bild einfügen'}
+                {laedtHoch ? t('Lädt hoch …') : t('Bild einfügen')}
                 <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={laedtHoch}
                   onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) bildHochladen(d, false); }} />
               </label>
             </div>
             <textarea id="ed-text" ref={feld} className="editor__text" value={f.body} rows={18} required
               onChange={(e) => setze('body', e.target.value)} aria-describedby="ed-text-hilfe" />
-            <p id="ed-text-hilfe" className="formular-feld__hilfe">Mit # werden Überschriften, mit - Listen, mit **fett** und *kursiv* formatiert. HTML wird als Text angezeigt.</p>
+            <p id="ed-text-hilfe" className="formular-feld__hilfe">{t('Mit # werden Überschriften, mit - Listen, mit **fett** und *kursiv* formatiert. HTML wird als Text angezeigt.')}</p>
           </div>
         </div>
         <section className="editor__vorschau" aria-labelledby="ed-vorschau">
-          <h2 id="ed-vorschau" className="editor__vorschau-titel">Vorschau</h2>
+          <h2 id="ed-vorschau" className="editor__vorschau-titel">{t('Vorschau')}</h2>
           <div className="artikel">
             {f.coverImage && <img src={f.coverImage} alt="" />}
             {f.title && <h2>{f.title}</h2>}
-            {f.body.trim() ? <Markdown text={f.body} /> : <p className="editor__leer">Hier erscheint, was Du schreibst.</p>}
+            {f.body.trim() ? <Markdown text={f.body} /> : <p className="editor__leer">{t('Hier erscheint, was Du schreibst.')}</p>}
           </div>
         </section>
       </div>
@@ -171,29 +172,29 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
       <div className="editor__zusatz">
         <div className="formular-feld">
           <label htmlFor="ed-tags">Tags</label>
-          <input id="ed-tags" value={f.tagsText} onChange={(e) => setze('tagsText', e.target.value)} placeholder="haushalt, kochen, politik" aria-describedby="ed-tags-hilfe" />
-          <p id="ed-tags-hilfe" className="formular-feld__hilfe">Mit Komma trennen, höchstens {MAX_TAGS}.{tags.length > 0 && <> Erkannt: {tags.map((t) => `#${t}`).join(' ')}</>}</p>
+          <input id="ed-tags" value={f.tagsText} onChange={(e) => setze('tagsText', e.target.value)} placeholder={t('haushalt, kochen, politik')} aria-describedby="ed-tags-hilfe" />
+          <p id="ed-tags-hilfe" className="formular-feld__hilfe">{t('Mit Komma trennen, höchstens {n}.', { n: MAX_TAGS })}{tags.length > 0 && <> {t('Erkannt:')} {tags.map((t) => `#${t}`).join(' ')}</>}</p>
         </div>
         <div className="formular-feld">
-          <span className="formular-feld__label" id="ed-cover-label">Cover-Bild</span>
+          <span className="formular-feld__label" id="ed-cover-label">{t('Cover-Bild')}</span>
           {f.coverImage && (
             <div className="editor__cover">
               <FokusWaehler bild={f.coverImage} fokus={f.coverFocus} beiAenderung={(v) => setze('coverFocus', v)} />
               <div className="zeile">
-                {f.coverFocus && <button type="button" className="btn btn--sekundaer" onClick={() => setze('coverFocus', null)}>Ausschnitt zurücksetzen</button>}
-                <button type="button" className="btn btn--sekundaer" onClick={() => setF((alt) => ({ ...alt, coverImage: '', coverFocus: null }))}>Cover entfernen</button>
+                {f.coverFocus && <button type="button" className="btn btn--sekundaer" onClick={() => setze('coverFocus', null)}>{t('Ausschnitt zurücksetzen')}</button>}
+                <button type="button" className="btn btn--sekundaer" onClick={() => setF((alt) => ({ ...alt, coverImage: '', coverFocus: null }))}>{t('Cover entfernen')}</button>
               </div>
             </div>
           )}
-          <label className="btn btn--sekundaer editor__datei" htmlFor="ed-cover">{f.coverImage ? 'Anderes Bild wählen' : 'Bild wählen'}</label>
+          <label className="btn btn--sekundaer editor__datei" htmlFor="ed-cover">{f.coverImage ? t('Anderes Bild wählen') : t('Bild wählen')}</label>
           <input id="ed-cover" className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-labelledby="ed-cover-label"
             onChange={(e) => { const d = e.target.files?.[0]; e.target.value = ''; if (d) bildHochladen(d, true); }} />
         </div>
       </div>
 
       <div className="zeile editor__aktionen">
-        <button className="btn" type="submit" disabled={sendet || laedtHoch}>{sendet ? 'Speichert …' : istNeu ? 'Veröffentlichen' : 'Speichern'}</button>
-        <Link className="btn btn--sekundaer" to={abbrechenZiel}>Abbrechen</Link>
+        <button className="btn" type="submit" disabled={sendet || laedtHoch}>{sendet ? t('Speichert …') : istNeu ? t('Veröffentlichen') : t('Speichern')}</button>
+        <Link className="btn btn--sekundaer" to={abbrechenZiel}>{t('Abbrechen')}</Link>
       </div>
     </form>
   );
@@ -206,7 +207,7 @@ export default function Editor() {
   const slug = params.slug;
   const istNeu = slug === undefined;
   const [fertig, setFertig] = useState(null); // nur wenn der Browser den Token nicht merken kann
-  useTitel(istNeu ? 'Neuer Beitrag' : 'Beitrag bearbeiten');
+  useTitel(istNeu ? t('Neuer Beitrag') : t('Beitrag bearbeiten'));
 
   const l = useLaden(async () => (istNeu ? null : api.post(slug)), [slug]);
   const umleitung = l.daten?.redirectTo;
@@ -226,22 +227,22 @@ export default function Editor() {
   if (fertig) {
     return (
       <div className="container--text abschnitt seite">
-        <h1 className="graffiti">Veröffentlicht</h1>
-        <Meldung>Dein Beitrag ist online. Dein Browser kann sich den Bearbeitungslink nicht merken.</Meldung>
-        <p>Heb diesen Link gut auf, nur damit kannst Du den Beitrag später ändern oder löschen. Gib ihn niemandem weiter:</p>
+        <h1 className="graffiti">{t('Veröffentlicht')}</h1>
+        <Meldung>{t('Dein Beitrag ist online. Dein Browser kann sich den Bearbeitungslink nicht merken.')}</Meldung>
+        <p>{t('Heb diesen Link gut auf, nur damit kannst Du den Beitrag später ändern oder löschen. Gib ihn niemandem weiter:')}</p>
         <p className="bearbeitungslink"><code>{fertig.link}</code></p>
-        <p className="mehr"><Link className="btn" to={`/blog/${encodeURIComponent(fertig.slug)}`}>Zum Beitrag</Link></p>
+        <p className="mehr"><Link className="btn" to={`/blog/${encodeURIComponent(fertig.slug)}`}>{t('Zum Beitrag')}</Link></p>
       </div>
     );
   }
-  if (!istNeu && (moderationLaedt || (l.laedt && !l.daten) || umleitung)) return <div className="container abschnitt"><Laden text="Beitrag wird geladen …" /></div>;
+  if (!istNeu && (moderationLaedt || (l.laedt && !l.daten) || umleitung)) return <div className="container abschnitt"><Laden text={t('Beitrag wird geladen …')} /></div>;
   if (!istNeu && l.fehler) return <div className="container abschnitt seite"><FehlerBox fehler={l.fehler} erneut={l.neuLaden} /></div>;
   if (!istNeu && !token && !admin) {
     return (
       <div className="container--text abschnitt seite">
-        <Leer titel="Hier kannst Du nichts ändern">
-          <p>Ändern und Löschen geht nur in dem Browser, in dem Du den Beitrag geschrieben hast, oder mit Deinem Bearbeitungslink. Sonst kann die Moderation helfen.</p>
-          <Link className="btn" to={`/blog/${encodeURIComponent(slug)}`}>Zum Beitrag</Link>
+        <Leer titel={t('Hier kannst Du nichts ändern')}>
+          <p>{t('Ändern und Löschen geht nur in dem Browser, in dem Du den Beitrag geschrieben hast, oder mit Deinem Bearbeitungslink. Sonst kann die Moderation helfen.')}</p>
+          <Link className="btn" to={`/blog/${encodeURIComponent(slug)}`}>{t('Zum Beitrag')}</Link>
         </Leer>
       </div>
     );
@@ -249,7 +250,7 @@ export default function Editor() {
   const start = istNeu ? { ...LEER, authorName: holeName() } : alsFormular(post);
   return (
     <div className="container abschnitt seite">
-      <h1 className="graffiti">{istNeu ? 'Neuer Beitrag' : 'Beitrag bearbeiten'}</h1>
+      <h1 className="graffiti">{istNeu ? t('Neuer Beitrag') : t('Beitrag bearbeiten')}</h1>
       <Schreibhinweis />
       <EditorFormular key={slug || 'neu'} istNeu={istNeu} postId={post?.id} token={token} start={start}
         abbrechenZiel={istNeu ? '/blog' : `/blog/${encodeURIComponent(slug)}`} beiSpeichern={gespeichert} />

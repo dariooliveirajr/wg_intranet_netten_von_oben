@@ -184,3 +184,16 @@ test('Secret wird angelegt und bleibt stabil', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Server-Meldungen auf Englisch: fest, mit Mustern, Unbekanntes bleibt Deutsch', async () => {
+  const { meldung, spracheDerAnfrage } = await import('./sprache.js');
+  assert.equal(meldung('Beitrag nicht gefunden.', 'en'), 'Post not found.');
+  assert.equal(meldung('Beitrag nicht gefunden.', 'de'), 'Beitrag nicht gefunden.');
+  assert.equal(meldung('Der Kommentar muss 1 bis 5000 Zeichen lang sein.', 'en'), 'The comment must be 1 to 5000 characters long.');
+  assert.equal(meldung('Der Status muss einer von offen, geplant sein.', 'en'), 'The status must be one of offen, geplant.');
+  assert.equal(meldung('Etwas ganz Neues.', 'en'), 'Etwas ganz Neues.');
+  assert.equal(meldung('Das Feld muss 1 bis 2 Zeichen lang sein.', 'en'), 'Das Feld muss 1 bis 2 Zeichen lang sein.');
+  assert.equal(spracheDerAnfrage({ headers: { 'x-sprache': 'en' } }), 'en');
+  assert.equal(spracheDerAnfrage({ headers: { 'x-sprache': 'fr' } }), 'de');
+  assert.equal(spracheDerAnfrage({ headers: {} }), 'de');
+});

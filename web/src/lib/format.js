@@ -1,8 +1,11 @@
 // Kleine, reine Hilfsfunktionen (ohne DOM), damit sie sich leicht testen lassen.
-const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+import { holeSprache } from './i18n.js';
 
-/** "2026-11-30T12:00:00.000Z" -> "30. November 2026" (Zeitzone Europe/Berlin). */
-export function formatDatum(wert) {
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "2026-11-30T12:00:00.000Z" -> "30. November 2026", auf Englisch "30 November 2026" (Zeitzone Europe/Berlin). */
+export function formatDatum(wert, sprache = holeSprache()) {
   if (!wert) return '';
   const d = new Date(wert);
   if (Number.isNaN(d.getTime())) return '';
@@ -13,7 +16,8 @@ export function formatDatum(wert) {
   } catch {
     teile = { day: d.getDate(), month: d.getMonth() + 1, year: d.getFullYear() };
   }
-  return `${Number(teile.day)}. ${MONATE[Number(teile.month) - 1]} ${teile.year}`;
+  const m = Number(teile.month) - 1;
+  return sprache === 'en' ? `${Number(teile.day)} ${MONTHS[m]} ${teile.year}` : `${Number(teile.day)}. ${MONATE[m]} ${teile.year}`;
 }
 
 /** Wert für <time datetime>: nur das Datum. */

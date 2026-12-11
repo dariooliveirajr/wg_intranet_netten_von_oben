@@ -1,16 +1,17 @@
 import { Link } from './router.jsx';
 import { baueQuery } from './lib/routes.js';
 import { fokusPosition, formatDatum, isoTag, seitenListe } from './lib/format.js';
+import { anzahl, t } from './lib/i18n.js';
 
-export function Laden({ text = 'Lädt …' }) {
+export function Laden({ text = t('Lädt …') }) {
   return <p className="zustand zustand--laden" role="status"><span className="zustand__punkte" aria-hidden="true" />{text}</p>;
 }
 
 export function FehlerBox({ fehler, erneut }) {
   return (
     <div className="zustand zustand--fehler" role="alert">
-      <p><strong>Das hat nicht geklappt.</strong> {fehler?.message || String(fehler || 'Unbekannter Fehler')}</p>
-      {erneut && <button type="button" className="btn btn--sekundaer" onClick={erneut}>Nochmal versuchen</button>}
+      <p><strong>{t('Das hat nicht geklappt.')}</strong> {fehler?.message || String(fehler || t('Unbekannter Fehler'))}</p>
+      {erneut && <button type="button" className="btn btn--sekundaer" onClick={erneut}>{t('Nochmal versuchen')}</button>}
     </div>
   );
 }
@@ -56,8 +57,8 @@ export function PostKarte({ post, ebene = 3 }) {
       {post.coverImage && <img className="post-karte__bild" src={post.coverImage} alt="" loading="lazy" style={{ objectPosition: fokusPosition(post.coverFocus) }} />}
       <H className="karte__titel"><Link to={`/blog/${encodeURIComponent(post.slug)}`}>{post.title}</Link></H>
       <p className="karte__meta">
-        <Datum wert={post.createdAt} />{post.author ? <> · von {post.author}</> : null}
-        {post.commentCount > 0 && <> · {post.commentCount === 1 ? '1 Kommentar' : `${post.commentCount} Kommentare`}</>}
+        <Datum wert={post.createdAt} />{post.author ? <> · {t('von {name}', { name: post.author })}</> : null}
+        {post.commentCount > 0 && <> · {anzahl(post.commentCount, '{n} Kommentar', '{n} Kommentare')}</>}
       </p>
       {post.excerpt && <p>{post.excerpt}</p>}
       <Tags tags={post.tags} />
@@ -69,21 +70,21 @@ export function Paginierung({ seite, gesamt, basis }) {
   if (gesamt <= 1) return null;
   const href = (n) => `/blog${baueQuery({ ...basis, page: n > 1 ? n : '' })}`;
   return (
-    <nav className="paginierung" aria-label="Seiten">
+    <nav className="paginierung" aria-label={t('Seiten')}>
       {seite > 1
-        ? <Link className="btn btn--sekundaer" to={href(seite - 1)} rel="prev">← Neuer</Link>
-        : <span className="btn btn--sekundaer" aria-disabled="true">← Neuer</span>}
+        ? <Link className="btn btn--sekundaer" to={href(seite - 1)} rel="prev">{t('← Neuer')}</Link>
+        : <span className="btn btn--sekundaer" aria-disabled="true">{t('← Neuer')}</span>}
       <ul className="paginierung__liste">
         {seitenListe(seite, gesamt).map((n, i) => (
           <li key={i}>
             {n === '…' ? <span aria-hidden="true">…</span>
-              : <Link className="paginierung__nr" to={href(n)} {...(n === seite ? { 'aria-current': 'page' } : {})} aria-label={`Seite ${n}`}>{n}</Link>}
+              : <Link className="paginierung__nr" to={href(n)} {...(n === seite ? { 'aria-current': 'page' } : {})} aria-label={t('Seite {n}', { n })}>{n}</Link>}
           </li>
         ))}
       </ul>
       {seite < gesamt
-        ? <Link className="btn btn--sekundaer" to={href(seite + 1)} rel="next">Älter →</Link>
-        : <span className="btn btn--sekundaer" aria-disabled="true">Älter →</span>}
+        ? <Link className="btn btn--sekundaer" to={href(seite + 1)} rel="next">{t('Älter →')}</Link>
+        : <span className="btn btn--sekundaer" aria-disabled="true">{t('Älter →')}</span>}
     </nav>
   );
 }

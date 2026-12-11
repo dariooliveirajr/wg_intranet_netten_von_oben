@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { createAuth } from './auth.js';
 import { createRouter, HttpError, sendJson } from './router.js';
+import { meldung, spracheDerAnfrage } from './sprache.js';
 import { registerPosts } from './posts.js';
 import { registerUploads } from './uploads.js';
 import { registerSuggestions } from './suggestions.js';
@@ -103,10 +104,10 @@ export function createApp({
         return;
       }
       if (err instanceof HttpError) {
-        sendJson(res, err.status, { error: err.message }, err.headers);
+        sendJson(res, err.status, { error: meldung(err.message, spracheDerAnfrage(req)) }, err.headers);
       } else {
         console.error(err);
-        sendJson(res, 500, { error: 'Interner Fehler.' });
+        sendJson(res, 500, { error: meldung('Interner Fehler.', spracheDerAnfrage(req)) });
       }
     }
   });

@@ -1,4 +1,5 @@
 // Nur-Lese-Ansicht (ADR 0012): beantwortet die Leseanfragen der App aus den exportierten JSON-Dateien.
+import { t } from './i18n.js';
 // Gleiche Antwortformen wie die API (siehe docs/DESIGN.md), damit die Seiten nichts davon merken.
 export const POST_PAGE_SIZE = 10;
 export const VORSCHLAG_PAGE_SIZE = 20;
@@ -27,7 +28,7 @@ export function postNachSlug({ posts, redirects = {} }, slug) {
   const p = posts.find((x) => x.slug === slug);
   if (p) return p;
   if (redirects[slug]) return { redirectTo: redirects[slug] };
-  throw Object.assign(new Error('Beitrag nicht gefunden.'), { status: 404 });
+  throw Object.assign(new Error(t('Beitrag nicht gefunden.')), { status: 404 });
 }
 
 const SORTIERUNG = {
@@ -55,6 +56,6 @@ export function vorschlaegeListe({ suggestions }, { page = 1, q = '', zustand = 
 
 export function vorschlagNachId({ suggestions }, id) {
   const s = suggestions.find((x) => String(x.id) === String(id));
-  if (!s) throw Object.assign(new Error('Vorschlag nicht gefunden.'), { status: 404 });
+  if (!s) throw Object.assign(new Error(t('Vorschlag nicht gefunden.')), { status: 404 });
   return s;
 }

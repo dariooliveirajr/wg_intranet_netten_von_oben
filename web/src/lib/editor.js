@@ -1,4 +1,5 @@
 // Reine Textfunktionen für die Werkzeugleiste des Editors.
+import { t } from './i18n.js';
 
 /** Markiert Auswahl mit vor/nach (fett, kursiv, Link). Ohne Auswahl wird der Platzhalter eingefügt und markiert. */
 export function umschliessen(text, start, ende, vor, nach, platzhalter = '') {
@@ -9,7 +10,7 @@ export function umschliessen(text, start, ende, vor, nach, platzhalter = '') {
 
 /** Link: [Text](adresse). Die Adresse wird markiert, damit man sie direkt überschreiben kann. */
 export function linkEinfuegen(text, start, ende, adresse = 'https://') {
-  const beschriftung = text.slice(start, ende) || 'Linktext';
+  const beschriftung = text.slice(start, ende) || t('Linktext');
   const neu = text.slice(0, start) + `[${beschriftung}](${adresse})` + text.slice(ende);
   const a = start + beschriftung.length + 3;
   return { text: neu, start: a, ende: a + adresse.length };
@@ -48,8 +49,8 @@ export const MAX_UPLOAD = 5 * 1024 * 1024;
 
 /** Liefert einen Fehlertext oder null. */
 export function pruefeBild(datei) {
-  if (!datei) return 'Keine Datei gewählt.';
-  if (!ERLAUBTE_BILDER.includes(datei.type)) return 'Nur JPEG, PNG, WebP und GIF sind erlaubt.';
-  if (datei.size > MAX_UPLOAD) return 'Das Bild ist größer als 5 MB.';
+  if (!datei) return t('Keine Datei gewählt.');
+  if (!ERLAUBTE_BILDER.includes(datei.type)) return t('Nur JPEG, PNG, WebP und GIF sind erlaubt.');
+  if (datei.size > MAX_UPLOAD) return t('Das Bild ist größer als 5 MB.');
   return null;
 }

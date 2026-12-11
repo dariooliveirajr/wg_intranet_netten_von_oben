@@ -73,16 +73,19 @@ Alle Antworten sind JSON. Fehler: `{ "error": "<Kurztext auf Deutsch>" }` mit pa
 `Suggestion`: `SuggestionSummary` plus `body` und `comments: [Comment]` (älteste zuerst)
 `Comment`: `{ id, kind: "kommentar"|"status", author, body, createdAt }`
 
-`PostSummary`: `{ id, slug, title, excerpt, author, tags, coverImage, createdAt, updatedAt }`
-`Post`: `PostSummary` plus `body` (Markdown, wird im Browser ohne rohes HTML gerendert).
+`PostSummary`: `{ id, slug, title, excerpt, author, tags, coverImage, coverFocus: { x, y } | null, commentCount, createdAt, updatedAt }`
+`Post`: `PostSummary` plus `body` (Markdown, wird im Browser ohne rohes HTML gerendert) und `comments: [{ id, author, body, createdAt }]` (älteste zuerst).
+
+Sprache der Fehlermeldungen: Mit dem Header `X-Sprache: en` kommt `error` auf Englisch, sonst auf Deutsch (ADR 0015).
 
 Einstellbar per `createApp`-Optionen (und teils per Umgebung, siehe BETRIEB.md): `adminPassword`, `postsMaxPerHour`, `uploadsMaxPerHour`, `rateWindowMs`, `uploadDirMaxBytes`, `loginMaxAttempts`, `loginWindowMs`.
 
-## Datenmodell (SQLite, `user_version` 3)
-- `posts(id, slug UNIQUE, title, body, excerpt, cover_image, published, author_name, edit_token_hash, created_at, updated_at)`. `published` ist nur noch intern: Entwürfe aus dem alten Schema bleiben unsichtbar, neue Beiträge sind immer veröffentlicht. `edit_token_hash` (SHA-256, hex) ist bei Altbeiträgen leer, sie sind nur per Moderation änderbar.
+## Datenmodell (SQLite, `user_version` 5)
+- `posts(id, slug UNIQUE, title, body, excerpt, cover_image, cover_focus_x, cover_focus_y, published, author_name, edit_token_hash, created_at, updated_at)`. `published` ist nur noch intern: Entwürfe aus dem alten Schema bleiben unsichtbar, neue Beiträge sind immer veröffentlicht. `edit_token_hash` (SHA-256, hex) ist bei Altbeiträgen leer, sie sind nur per Moderation änderbar.
 - `slug_redirects(old_slug PRIMARY KEY, post_id)`: alte Slugs umbenannter Beiträge.
 - `tags(id, name UNIQUE)` und `post_tags(post_id, tag_id)`.
 - `suggestions(id, title, body, author_name, status, edit_token_hash, created_at, updated_at)`, `suggestion_votes(suggestion_id, voter_hash, created_at)` (Primärschlüssel aus beidem: eine Stimme pro Browser), `suggestion_comments(id, suggestion_id, kind, author_name, body, edit_token_hash, created_at)` (ADR 0011).
+- `post_comments(id, post_id, author_name, body, edit_token_hash, created_at)`: Kommentare unter Beiträgen, werden mit dem Beitrag gelöscht (ADR 0014).
 - Die Tabelle `users` gibt es nicht mehr; die Migration übernimmt den bisherigen Autornamen, sonst „Unbekannt“.
 
 ## Nur-Lese-Ansicht (ADR 0012)

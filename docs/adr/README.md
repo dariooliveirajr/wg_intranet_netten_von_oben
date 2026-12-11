@@ -18,3 +18,4 @@ Format: Kontext, Entscheidung, Folgen. Status: vorgeschlagen, angenommen, ersetz
 | [0012](0012-nur-lese-ansicht-cloudflare.md) | Nur-Lese-Ansicht für Freund:innen auf Cloudflare Pages hinter Access | angenommen |
 | [0013](0013-titelbild-fokuspunkt.md) | Titelbild ganz im Beitrag, Fokuspunkt für die Karten | angenommen |
 | [0014](0014-kommentare-unter-beitraegen.md) | Kommentare unter Blogbeiträgen | angenommen |
+| [0015](0015-oberflaeche-auf-englisch.md) | Oberfläche auf Englisch umschaltbar | angenommen |
