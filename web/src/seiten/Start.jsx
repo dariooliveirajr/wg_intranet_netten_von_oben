@@ -87,7 +87,7 @@ export function Alternativ() {
     <section className="abschnitt alternativ" id="alternativ" aria-labelledby="h-alternativ">
       <div className="container">
         <h2 id="h-alternativ" className="graffiti">Wir sind ja sooo alternativ</h2>
-        <p className="alternativ__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern. Die Sticker kleben bei uns im Flur.</p>
+        <p className="alternativ__einleitung">Eine ehrliche Selbstauskunft, mit einem Augenzwinkern.</p>
         <ul className="alternativ__liste liste-schlicht">
           {ALTERNATIV.map((e) => <AlternativSticker key={e.id} eintrag={e} />)}
         </ul>
