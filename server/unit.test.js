@@ -161,6 +161,7 @@ test('Migration setzt user_version und ist idempotent', () => {
     openDb(dir).close();
     const db = openDb(dir);
     assert.equal(db.prepare('PRAGMA user_version').get().user_version, MIGRATIONS.length);
+    assert.deepEqual(db.prepare('SELECT cover_focus_x, cover_focus_y FROM posts').all(), []); // Spalten aus Migration 4
     db.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });

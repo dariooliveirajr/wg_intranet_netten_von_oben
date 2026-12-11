@@ -6,13 +6,13 @@ import { Link, setzeBlocker, useNavigate, useRoute, useUnsavedWarnung } from '..
 import { FehlerBox, Laden, Leer, Meldung } from '../components.jsx';
 import { Markdown } from '../markdown.jsx';
 import { einfuegen, linkEinfuegen, pruefeBild, umschliessen, zeilenPraefix } from '../lib/editor.js';
-import { MAX_TAGS, tagsAlsText, tagsAusText } from '../lib/format.js';
+import { fokusAusKlick, fokusPerTaste, fokusPosition, MAX_TAGS, tagsAlsText, tagsAusText } from '../lib/format.js';
 import { bearbeitenLink, holeName, holeToken, merkeName, merkeToken } from '../lib/token.js';
 
-const LEER = { authorName: '', title: '', body: '', tagsText: '', coverImage: '' };
+const LEER = { authorName: '', title: '', body: '', tagsText: '', coverImage: '', coverFocus: null };
 
 function alsFormular(post) {
-  return post ? { authorName: post.author || '', title: post.title, body: post.body, tagsText: tagsAlsText(post.tags), coverImage: post.coverImage || '' } : LEER;
+  return post ? { authorName: post.author || '', title: post.title, body: post.body, tagsText: tagsAlsText(post.tags), coverImage: post.coverImage || '', coverFocus: post.coverFocus || null } : LEER;
 }
 
 /** Was vor dem Veröffentlichen gesagt werden muss: sofort sichtbar, was nicht erlaubt ist. */
@@ -21,6 +21,38 @@ export function Schreibhinweis() {
     <div className="meldung meldung--info hinweis-box">
       <p><strong>Bevor Du losschreibst:</strong> Dein Beitrag ist sofort für alle im WLAN sichtbar, auch für Gäste. Ein Konto brauchst Du dafür nicht.</p>
       <p>Bei uns darf fast alles stehen, nur zwei Dinge nicht: Hass gegen Menschen und Nazipropaganda. Solche Beiträge löscht die Moderation ohne lange Diskussion.</p>
+    </div>
+  );
+}
+
+/**
+ * Fokuspunkt des Titelbilds wählen: Klick ins Bild oder Pfeiltasten. Daneben die Karte, wie sie im Blog zuschneidet.
+ * Die Beitragsseite zeigt das Bild immer ganz; der Punkt gilt nur für die Karten.
+ */
+export function FokusWaehler({ bild, fokus, beiAenderung }) {
+  const pos = fokusPosition(fokus) || '50% 50%';
+  const klick = (e) => {
+    if (e.detail === 0) return; // Enter/Leertaste lösen auch "click" aus, ohne Mausposition
+    const f = fokusAusKlick(e.clientX, e.clientY, e.currentTarget.querySelector('img').getBoundingClientRect());
+    if (f) beiAenderung(f);
+  };
+  const taste = (e) => {
+    const f = fokusPerTaste(fokus, e.key, e.shiftKey ? 1 : 5);
+    if (f) { e.preventDefault(); beiAenderung(f); }
+  };
+  const [x, y] = pos.split(' ');
+  return (
+    <div className="fokus-waehler">
+      <button type="button" className="fokus-waehler__bild" onClick={klick} onKeyDown={taste} aria-describedby="ed-fokus-hilfe"
+        aria-label={`Bildausschnitt für die Karte wählen. Jetzt: ${fokus ? `${fokus.x} % von links, ${fokus.y} % von oben` : 'Bildmitte'}`}>
+        <img src={bild} alt="" draggable="false" />
+        <span className="fokus-waehler__punkt" style={{ left: x, top: y }} aria-hidden="true" />
+      </button>
+      <figure className="fokus-waehler__karte">
+        <img src={bild} alt="" style={{ objectPosition: pos }} />
+        <figcaption>So schneidet die Karte zu</figcaption>
+      </figure>
+      <p id="ed-fokus-hilfe" className="formular-feld__hilfe">Klick auf das Gesicht oder das Wichtigste im Bild (oder Pfeiltasten). Im Beitrag selbst steht das Bild immer ganz.</p>
     </div>
   );
 }
@@ -53,7 +85,7 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
     setLaedtHoch(true); setFehler(''); setHinweis('');
     try {
       const { url } = await api.upload(datei);
-      if (alsCover) { setze('coverImage', url); setHinweis('Cover-Bild hochgeladen.'); }
+      if (alsCover) { setF((alt) => ({ ...alt, coverImage: url, coverFocus: null })); setHinweis('Cover-Bild hochgeladen. Klick auf das Gesicht oder das Wichtigste im Bild, damit die Karte dort zuschneidet.'); }
       else {
         const alt = datei.name.replace(/\.[^.]+$/, '').replace(/[[\]]/g, '');
         anwenden((t, a, b) => einfuegen(t, a, b, `![${alt || 'Bild'}](${url})`, true));
@@ -70,7 +102,7 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
     if (!f.body.trim()) { setFehler('Der Text ist noch leer.'); feld.current?.focus(); return; }
     setSendet(true); setFehler(''); setHinweis('');
     try {
-      const daten = { authorName: f.authorName.trim(), title: f.title.trim(), body: f.body, tags, coverImage: f.coverImage || null };
+      const daten = { authorName: f.authorName.trim(), title: f.title.trim(), body: f.body, tags, coverImage: f.coverImage || null, coverFocus: f.coverImage ? f.coverFocus : null };
       const post = istNeu ? await api.postAnlegen(daten) : await api.postAendern(postId, daten, token);
       merkeName(daten.authorName);
       setOriginal(f);
@@ -146,8 +178,11 @@ export function EditorFormular({ start = LEER, beiSpeichern, istNeu = true, post
           <span className="formular-feld__label" id="ed-cover-label">Cover-Bild</span>
           {f.coverImage && (
             <div className="editor__cover">
-              <img src={f.coverImage} alt="Vorschau des Cover-Bilds" />
-              <button type="button" className="btn btn--sekundaer" onClick={() => setze('coverImage', '')}>Cover entfernen</button>
+              <FokusWaehler bild={f.coverImage} fokus={f.coverFocus} beiAenderung={(v) => setze('coverFocus', v)} />
+              <div className="zeile">
+                {f.coverFocus && <button type="button" className="btn btn--sekundaer" onClick={() => setze('coverFocus', null)}>Ausschnitt zurücksetzen</button>}
+                <button type="button" className="btn btn--sekundaer" onClick={() => setF((alt) => ({ ...alt, coverImage: '', coverFocus: null }))}>Cover entfernen</button>
+              </div>
             </div>
           )}
           <label className="btn btn--sekundaer editor__datei" htmlFor="ed-cover">{f.coverImage ? 'Anderes Bild wählen' : 'Bild wählen'}</label>

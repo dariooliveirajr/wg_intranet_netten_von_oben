@@ -180,6 +180,28 @@ describe('Beiträge ohne Konto', () => {
     assert.equal((await t.req('POST', '/api/posts', { body: post({ authorName: 'x'.repeat(40) }) })).status, 201);
   });
 
+  test('Fokuspunkt des Titelbilds: speichern, ändern, zurücksetzen, nur mit Titelbild', async () => {
+    const cover = (await t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } })).json.url;
+    const c = await t.req('POST', '/api/posts', { body: post({ coverImage: cover, coverFocus: { x: 40, y: 20 } }) });
+    assert.equal(c.status, 201);
+    assert.deepEqual(c.json.coverFocus, { x: 40, y: 20 });
+    assert.deepEqual((await t.req('GET', `/api/posts/${c.json.slug}`)).json.coverFocus, { x: 40, y: 20 });
+    assert.deepEqual((await t.req('GET', '/api/posts')).json.posts.find((p) => p.id === c.json.id).coverFocus, { x: 40, y: 20 });
+    const tok = { 'x-edit-token': c.json.editToken };
+    const neu = await t.req('PUT', `/api/posts/${c.json.id}`, { body: post({ coverImage: cover, coverFocus: { x: 0, y: 100 } }), headers: tok });
+    assert.deepEqual(neu.json.coverFocus, { x: 0, y: 100 });
+    const mitte = await t.req('PUT', `/api/posts/${c.json.id}`, { body: post({ coverImage: cover }), headers: tok });
+    assert.equal(mitte.json.coverFocus, null);
+    const ohneBild = await t.req('POST', '/api/posts', { body: post({ coverFocus: { x: 10, y: 10 } }) });
+    assert.equal(ohneBild.status, 201);
+    assert.equal(ohneBild.json.coverFocus, null);
+    for (const f of [{ x: 101, y: 0 }, { x: -1, y: 5 }, { x: 1.5, y: 5 }, { x: '5', y: 5 }, { x: 5 }, [5, 5], 'mitte']) {
+      const r = await t.req('POST', '/api/posts', { body: post({ coverImage: cover, coverFocus: f }) });
+      assert.equal(r.status, 400, JSON.stringify(f));
+      assert.match(r.json.error, /Bildausschnitt/);
+    }
+  });
+
   test('Autorname ist Text: HTML bleibt unverändert, Steuerzeichen und Leerraum werden bereinigt', async () => {
     const xss = `<img src=x onerror=alert(1)> "Anna" & Co`;
     const c = await t.req('POST', '/api/posts', { body: post({ authorName: xss }) });

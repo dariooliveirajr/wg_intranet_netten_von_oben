@@ -56,3 +56,26 @@ export function seitenListe(aktuell, gesamt) {
 export function istUploadPfad(url) {
   return typeof url === 'string' && /^\/uploads\/[A-Za-z0-9._-]+$/.test(url);
 }
+
+/** Fokuspunkt des Titelbilds { x, y } (Prozent) -> CSS `object-position`; ohne Fokus undefined (Bildmitte). */
+export function fokusPosition(fokus) {
+  return fokus && Number.isInteger(fokus.x) && Number.isInteger(fokus.y) ? `${fokus.x}% ${fokus.y}%` : undefined;
+}
+
+const prozent = (v) => Math.min(100, Math.max(0, Math.round(v)));
+
+/** Klick auf das Bild -> Fokuspunkt; `rect` ist das Ergebnis von getBoundingClientRect(). */
+export function fokusAusKlick(x, y, rect) {
+  if (!rect || !rect.width || !rect.height) return null;
+  return { x: prozent(((x - rect.left) / rect.width) * 100), y: prozent(((y - rect.top) / rect.height) * 100) };
+}
+
+const PFEILE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** Pfeiltaste -> verschobener Fokuspunkt (Start: Bildmitte); andere Tasten -> null. */
+export function fokusPerTaste(fokus, taste, schritt = 5) {
+  const p = PFEILE[taste];
+  if (!p) return null;
+  const f = fokus || { x: 50, y: 50 };
+  return { x: prozent(f.x + p[0] * schritt), y: prozent(f.y + p[1] * schritt) };
+}

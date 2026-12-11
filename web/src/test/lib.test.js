@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { matchRoute, parseUrl, baueQuery, istInternerPfad } from '../lib/routes.js';
-import { formatDatum, isoTag, tagsAusText, tagsAlsText, seitenAnzahl, seitenListe, istUploadPfad } from '../lib/format.js';
+import { formatDatum, isoTag, tagsAusText, tagsAlsText, seitenAnzahl, seitenListe, istUploadPfad, fokusPosition, fokusAusKlick, fokusPerTaste } from '../lib/format.js';
 import { umschliessen, linkEinfuegen, zeilenPraefix, einfuegen, pruefeBild } from '../lib/editor.js';
 import { fehlertext } from '../api.js';
 
@@ -94,4 +94,18 @@ test('API-Fehlertexte', () => {
   assert.match(fehlertext(429, null), /Zu viele/);
   assert.match(fehlertext(500, null), /Server/);
   assert.match(fehlertext(413, {}), /5 MB/);
+});
+
+test('Fokuspunkt des Titelbilds: CSS-Position, Klick, Pfeiltasten', () => {
+  assert.equal(fokusPosition({ x: 30, y: 10 }), '30% 10%');
+  assert.equal(fokusPosition({ x: 0, y: 100 }), '0% 100%');
+  for (const ohne of [null, undefined, {}, { x: 1.5, y: 2 }, { x: '3', y: 4 }]) assert.equal(fokusPosition(ohne), undefined);
+  const rect = { left: 100, top: 50, width: 200, height: 100 };
+  assert.deepEqual(fokusAusKlick(150, 75, rect), { x: 25, y: 25 });
+  assert.deepEqual(fokusAusKlick(0, 999, rect), { x: 0, y: 100 }); // außerhalb: auf den Rand begrenzt
+  assert.equal(fokusAusKlick(1, 1, { left: 0, top: 0, width: 0, height: 0 }), null);
+  assert.deepEqual(fokusPerTaste(null, 'ArrowUp'), { x: 50, y: 45 });
+  assert.deepEqual(fokusPerTaste({ x: 98, y: 3 }, 'ArrowRight'), { x: 100, y: 3 });
+  assert.deepEqual(fokusPerTaste({ x: 10, y: 3 }, 'ArrowUp', 1), { x: 10, y: 2 });
+  assert.equal(fokusPerTaste({ x: 10, y: 10 }, 'Enter'), null);
 });

@@ -1,6 +1,6 @@
 import { Link } from './router.jsx';
 import { baueQuery } from './lib/routes.js';
-import { formatDatum, isoTag, seitenListe } from './lib/format.js';
+import { fokusPosition, formatDatum, isoTag, seitenListe } from './lib/format.js';
 
 export function Laden({ text = 'Lädt …' }) {
   return <p className="zustand zustand--laden" role="status"><span className="zustand__punkte" aria-hidden="true" />{text}</p>;
@@ -53,7 +53,7 @@ export function PostKarte({ post, ebene = 3 }) {
   const H = `h${ebene}`;
   return (
     <article className="karte post-karte">
-      {post.coverImage && <img className="post-karte__bild" src={post.coverImage} alt="" loading="lazy" />}
+      {post.coverImage && <img className="post-karte__bild" src={post.coverImage} alt="" loading="lazy" style={{ objectPosition: fokusPosition(post.coverFocus) }} />}
       <H className="karte__titel"><Link to={`/blog/${encodeURIComponent(post.slug)}`}>{post.title}</Link></H>
       <p className="karte__meta">
         <Datum wert={post.createdAt} />{post.author ? <> · von {post.author}</> : null}
