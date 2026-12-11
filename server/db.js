@@ -101,6 +101,18 @@ export const MIGRATIONS = [
   ALTER TABLE posts ADD COLUMN cover_focus_x INTEGER;
   ALTER TABLE posts ADD COLUMN cover_focus_y INTEGER;
   `,
+  // 5 (ADR 0014): Kommentare unter Blogbeiträgen, wie bei den Vorschlägen.
+  `
+  CREATE TABLE post_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    author_name TEXT NOT NULL,
+    body TEXT NOT NULL,
+    edit_token_hash TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_post_comments_post ON post_comments(post_id, created_at, id);
+  `,
 ];
 
 export function migrate(db) {

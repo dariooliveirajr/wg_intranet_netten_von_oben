@@ -48,10 +48,12 @@ Alle Antworten sind JSON. Fehler: `{ "error": "<Kurztext auf Deutsch>" }` mit pa
 | `GET /api/health` | keine | `{ "ok": true }` |
 | `GET /api/apps` | keine | Inhalt von `apps.json`: `[{ "name", "description", "url", "icon" }]` |
 | `GET /api/posts?page=1&q=&tag=` | keine | `{ "posts": [PostSummary], "total": n, "page": n, "pageSize": 10 }`, nur veröffentlichte |
-| `GET /api/posts/:slug` | keine | `Post` (ohne `editToken` und Hash). Für einen alten Slug: `{ "redirectTo": "<neuer-slug>" }` mit Status 200 |
+| `GET /api/posts/:slug` | keine | `Post` mit `comments[]` (ohne `editToken` und Hashes). Die Liste liefert je Beitrag nur `commentCount`. Für einen alten Slug: `{ "redirectTo": "<neuer-slug>" }` mit Status 200 |
 | `POST /api/posts` | keine, Limit pro IP (Standard 10/Stunde) | Body `{ authorName (1 bis 40 Zeichen), title, body, tags[], coverImage? }` → `Post` plus einmalig `editToken` (201) |
 | `PUT /api/posts/:id` | Header `X-Edit-Token` oder Moderations-Sitzung, sonst 403 | wie POST (ohne Token in der Antwort) → `Post` |
-| `DELETE /api/posts/:id` | wie PUT | 204 |
+| `DELETE /api/posts/:id` | wie PUT | 204, Kommentare werden mitgelöscht |
+| `POST /api/posts/:id/comments` | keine, Beitragslimit | `{ authorName, body (1 bis 5000) }` → `{ id, author, body, createdAt }` plus einmalig `editToken` (201) |
+| `DELETE /api/posts/:id/comments/:cid` | `X-Edit-Token` des Kommentars oder Moderation (der Token des Beitrags reicht nicht) | 204 |
 | `POST /api/auth/login` | keine | `{ password }` → `{ admin: true }` und Cookie `wg_session`; 404, wenn `WG_ADMIN_PASSWORD` fehlt; 429 nach zu vielen Fehlversuchen |
 | `POST /api/auth/logout` | keine | 204, Cookie gelöscht |
 | `GET /api/auth/me` | keine | `{ "admin": bool, "moderation": bool }` (`moderation`: ist Moderation eingerichtet) |

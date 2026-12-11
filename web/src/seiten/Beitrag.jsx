@@ -8,6 +8,8 @@ import { Markdown } from '../markdown.jsx';
 import { bearbeitenLink, holeToken, merkeToken, tokenAusHash, vergissToken } from '../lib/token.js';
 import NichtGefunden from './NichtGefunden.jsx';
 import { useNurLesen } from '../modus.jsx';
+import { KommVorbei } from '../nurlesen.jsx';
+import { DiskussionsEintrag, KommentarFormular, tokenSchluessel } from './Vorschlag.jsx';
 
 export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearbeitungslink = '', beiLoeschen, loeschFehler, loescht }) {
   const [frage, setFrage] = useState(false);
@@ -48,6 +50,48 @@ export function BeitragAnsicht({ post, darfAendern, ausModeration = false, bearb
         </details>
       )}
     </article>
+  );
+}
+
+/** Kommentare unter einem Beitrag (ADR 0014): Liste, Löschen für Verfasser:in und Moderation, Formular. */
+export function BeitragKommentare({ post, admin = false, nurLesen = false }) {
+  const [kommentare, setKommentare] = useState(post.comments || []);
+  const [tokens, setTokens] = useState({});
+  const [fehler, setFehler] = useState('');
+  const ids = kommentare.map((c) => c.id).join(',');
+  useEffect(() => {
+    if (!ids || nurLesen) return;
+    const t = {};
+    for (const kid of ids.split(',')) { if (holeToken(tokenSchluessel.beitragKommentar(kid))) t[kid] = true; }
+    setTokens(t);
+  }, [ids, nurLesen]);
+  const loeschen = async (c) => {
+    setFehler('');
+    try {
+      await api.beitragKommentarLoeschen(post.id, c.id, holeToken(tokenSchluessel.beitragKommentar(c.id)));
+      vergissToken(tokenSchluessel.beitragKommentar(c.id));
+      setKommentare((alt) => alt.filter((x) => x.id !== c.id));
+    } catch (e) { setFehler(e.message); }
+  };
+  return (
+    <section className="diskussion" id="kommentare" aria-labelledby="h-kommentare">
+      <h2 id="h-kommentare" className="diskussion__titel">Kommentare <span className="reiter__zahl">{kommentare.length}</span></h2>
+      {fehler && <Meldung art="fehler">{fehler}</Meldung>}
+      {kommentare.length === 0
+        ? <p>Noch keine Kommentare.{nurLesen ? '' : ' Schreib den ersten!'}</p>
+        : (
+          <ol className="diskussion__liste liste-schlicht">
+            {kommentare.map((c) => (
+              <DiskussionsEintrag key={c.id} eintrag={c} darfLoeschen={!nurLesen && (admin || !!tokens[c.id])} beiLoeschen={() => loeschen(c)} />
+            ))}
+          </ol>
+        )}
+      {nurLesen ? <KommVorbei ebene={3} titel="Mitreden? Komm vorbei!" /> : (
+        <KommentarFormular titel="Kommentar schreiben" senden={(d) => api.beitragKommentieren(post.id, d)}
+          schluessel={tokenSchluessel.beitragKommentar}
+          beiNeu={(k) => { setTokens((t) => ({ ...t, [k.id]: true })); setKommentare((alt) => [...alt, k]); }} />
+      )}
+    </section>
   );
 }
 
@@ -104,6 +148,7 @@ export default function Beitrag() {
         loeschFehler={loeschFehler}
         loescht={loescht}
       />
+      <BeitragKommentare key={post.id} post={post} admin={admin} nurLesen={nurLesen} />
     </div>
   );
 }

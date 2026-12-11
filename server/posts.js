@@ -5,6 +5,7 @@ import { clientIp } from './limiter.js';
 
 export const PAGE_SIZE = 10;
 const MAX_TAGS = 8;
+export const MAX_KOMMENTAR = 5000;
 
 export function slugify(title) {
   const s = title
@@ -118,8 +119,12 @@ export function fokusAusZeile(r) {
     : null;
 }
 
+/** Kommentar unter einem Beitrag, wie ihn API und Export ausgeben (ohne Token-Hash). */
+export const kommentarAusZeile = (c) => ({ id: c.id, author: c.author_name, body: c.body, createdAt: c.created_at });
+
 export function registerPosts(router, { db, postLimiter }) {
-  const BASE = 'SELECT p.*, p.author_name AS author FROM posts p';
+  const BASE = `SELECT p.*, p.author_name AS author,
+    (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id) AS comment_count FROM posts p`;
 
   function tagsFor(ids) {
     const map = new Map(ids.map((id) => [id, []]));
@@ -146,10 +151,14 @@ export function registerPosts(router, { db, postLimiter }) {
         tags: tags.get(r.id),
         coverImage: r.cover_image,
         coverFocus: fokusAusZeile(r),
+        commentCount: r.comment_count,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       };
-      if (withBody) o.body = r.body;
+      if (withBody) {
+        o.body = r.body;
+        o.comments = db.prepare('SELECT * FROM post_comments WHERE post_id = ? ORDER BY created_at, id').all(r.id).map(kommentarAusZeile);
+      }
       return o;
     });
   }
@@ -269,6 +278,43 @@ export function registerPosts(router, { db, postLimiter }) {
       saveTags(row.id, v.tags);
     });
     sendJson(ctx.res, 200, serialize([getById(row.id)], true)[0]);
+  });
+
+  /** Veröffentlichten Beitrag zur ID laden, für Kommentare; jede Person darf kommentieren. */
+  function ladeZumKommentieren(ctx) {
+    const id = parseId(ctx.params.id);
+    const row = id === null ? null : db.prepare(`${BASE} WHERE p.id = ? AND p.published = 1`).get(id);
+    if (!row) throw new HttpError(404, 'Beitrag nicht gefunden.');
+    return row;
+  }
+
+  router.add('POST', '/api/posts/:id/comments', async (ctx) => {
+    const row = ladeZumKommentieren(ctx);
+    postLimiter.hit(clientIp(ctx.req));
+    const body = await readJson(ctx.req);
+    const authorName = pruefeName(body.authorName);
+    const text = typeof body.body === 'string' ? body.body : '';
+    if (text.trim().length < 1 || text.length > MAX_KOMMENTAR) {
+      throw new HttpError(400, `Der Kommentar muss 1 bis ${MAX_KOMMENTAR} Zeichen lang sein.`);
+    }
+    const editToken = newEditToken();
+    const r = db
+      .prepare('INSERT INTO post_comments (post_id, author_name, body, edit_token_hash, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(row.id, authorName, text, hashToken(editToken), new Date().toISOString());
+    const c = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(Number(r.lastInsertRowid));
+    sendJson(ctx.res, 201, { ...kommentarAusZeile(c), editToken });
+  });
+
+  router.add('DELETE', '/api/posts/:id/comments/:cid', (ctx) => {
+    const row = ladeZumKommentieren(ctx);
+    const cid = parseId(ctx.params.cid);
+    const c = cid === null ? null : db.prepare('SELECT * FROM post_comments WHERE id = ? AND post_id = ?').get(cid, row.id);
+    if (!c) throw new HttpError(404, 'Kommentar nicht gefunden.');
+    if (!ctx.admin && !tokenPasst(ctx.req.headers['x-edit-token'], c.edit_token_hash)) {
+      throw new HttpError(403, 'Das darf nur die Person, die den Kommentar geschrieben hat, oder die Moderation.');
+    }
+    db.prepare('DELETE FROM post_comments WHERE id = ?').run(c.id);
+    sendNoContent(ctx.res);
   });
 
   router.add('DELETE', '/api/posts/:id', (ctx) => {

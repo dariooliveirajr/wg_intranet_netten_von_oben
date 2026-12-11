@@ -10,7 +10,7 @@ const enthaelt = (q, ...texte) => {
 };
 const neuesteZuerst = (a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.id - a.id);
 const seite = (liste, page, groesse) => liste.slice((page - 1) * groesse, page * groesse);
-const ohneBody = ({ body, ...rest }) => rest; // eslint-disable-line no-unused-vars
+const ohneBody = ({ body, comments, ...rest }) => rest; // eslint-disable-line no-unused-vars
 
 export function postsListe({ posts }, { page = 1, q = '', tag = '' } = {}) {
   page = Math.max(1, Number(page) || 1);

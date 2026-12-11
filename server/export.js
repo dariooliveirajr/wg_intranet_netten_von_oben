@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ohneStandort } from './metadaten.js';
-import { fokusAusZeile } from './posts.js';
+import { fokusAusZeile, kommentarAusZeile } from './posts.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SCHEMA_MINDESTENS = 3;
@@ -31,13 +31,25 @@ export function leseInhalte(db) {
     if (!tags.has(r.post_id)) tags.set(r.post_id, []);
     tags.get(r.post_id).push(r.name);
   }
+  // Kommentare gibt es erst ab Schema 5; ältere Datenbanken exportieren ohne.
+  const postKommentare = new Map();
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'post_comments'").get()) {
+    for (const c of db.prepare('SELECT * FROM post_comments ORDER BY created_at, id').all()) {
+      if (!postKommentare.has(c.post_id)) postKommentare.set(c.post_id, []);
+      postKommentare.get(c.post_id).push(kommentarAusZeile(c));
+    }
+  }
   const posts = db
     .prepare('SELECT * FROM posts WHERE published = 1 ORDER BY created_at DESC, id DESC')
     .all()
-    .map((r) => ({
-      id: r.id, slug: r.slug, title: r.title, excerpt: r.excerpt, author: r.author_name, tags: tags.get(r.id) || [],
-      coverImage: r.cover_image, coverFocus: fokusAusZeile(r), createdAt: r.created_at, updatedAt: r.updated_at, body: r.body,
-    }));
+    .map((r) => {
+      const comments = postKommentare.get(r.id) || [];
+      return {
+        id: r.id, slug: r.slug, title: r.title, excerpt: r.excerpt, author: r.author_name, tags: tags.get(r.id) || [],
+        coverImage: r.cover_image, coverFocus: fokusAusZeile(r), commentCount: comments.length,
+        createdAt: r.created_at, updatedAt: r.updated_at, body: r.body, comments,
+      };
+    });
   const redirects = Object.fromEntries(
     db.prepare('SELECT r.old_slug, p.slug FROM slug_redirects r JOIN posts p ON p.id = r.post_id WHERE p.published = 1').all().map((r) => [r.old_slug, r.slug]),
   );
@@ -65,7 +77,7 @@ export function leseInhalte(db) {
 export function benutzteBilder({ posts, suggestions }) {
   const namen = new Set();
   const suche = (text) => { for (const m of String(text || '').matchAll(UPLOAD_LINK)) namen.add(m[1]); };
-  for (const p of posts) { suche(p.coverImage); suche(p.body); }
+  for (const p of posts) { suche(p.coverImage); suche(p.body); for (const c of p.comments || []) suche(c.body); }
   for (const s of suggestions) { suche(s.body); for (const c of s.comments) suche(c.body); }
   return [...namen].sort();
 }

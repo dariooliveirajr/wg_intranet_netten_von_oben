@@ -514,3 +514,55 @@ describe('Obergrenze für den Upload-Ordner', () => {
     }
   });
 });
+
+describe('Kommentare unter Beiträgen', () => {
+  let t;
+  before(async () => (t = await startInstance()));
+  after(() => t.close());
+  const kommentiere = (id, o = {}) => t.req('POST', `/api/posts/${id}/comments`, { body: { authorName: 'Cem', body: 'Schöner Beitrag!', ...o } });
+
+  test('ohne Konto kommentieren: 201 mit Token, erscheint am Beitrag und zählt in der Liste', async () => {
+    const p = await t.schreibe({ title: 'Mit Kommentaren' });
+    const c = await kommentiere(p.id);
+    assert.equal(c.status, 201);
+    assert.equal(c.json.author, 'Cem');
+    assert.equal(c.json.body, 'Schöner Beitrag!');
+    assert.match(c.json.editToken, /^[A-Za-z0-9_-]{43}$/);
+    await kommentiere(p.id, { authorName: 'Dana', body: '**Ja!**' });
+    const d = (await t.req('GET', `/api/posts/${p.slug}`)).json;
+    assert.deepEqual(d.comments.map((k) => k.author), ['Cem', 'Dana']);
+    assert.equal(d.commentCount, 2);
+    assert.ok(d.comments.every((k) => !('editToken' in k) && !('edit_token_hash' in k)));
+    const liste = (await t.req('GET', '/api/posts')).json.posts.find((x) => x.id === p.id);
+    assert.equal(liste.commentCount, 2);
+    assert.equal(liste.comments, undefined);
+  });
+
+  test('Validierung: Name und Text, unbekannter Beitrag 404', async () => {
+    const p = await t.schreibe({ title: 'Validierung' });
+    for (const [o, re] of [[{ authorName: '' }, /Name/], [{ body: '   ' }, /Kommentar/], [{ body: 'x'.repeat(5001) }, /Kommentar/]]) {
+      const r = await kommentiere(p.id, o);
+      assert.equal(r.status, 400);
+      assert.match(r.json.error, re);
+    }
+    assert.equal((await kommentiere(999999)).status, 404);
+    assert.equal((await kommentiere('abc')).status, 404);
+  });
+
+  test('löschen nur mit eigenem Token oder als Moderation; mit dem Beitrag verschwinden die Kommentare', async () => {
+    const p = await t.schreibe({ title: 'Löschen' });
+    const a = (await kommentiere(p.id)).json;
+    const b = (await kommentiere(p.id, { authorName: 'Ben' })).json;
+    const loesche = (id, o) => t.req('DELETE', `/api/posts/${p.id}/comments/${id}`, o);
+    assert.equal((await loesche(a.id, {})).status, 403);
+    assert.equal((await loesche(a.id, { headers: { 'x-edit-token': b.editToken } })).status, 403);
+    assert.equal((await loesche(a.id, { headers: { 'x-edit-token': p.editToken } })).status, 403); // Beitragstoken reicht nicht
+    assert.equal((await loesche(a.id, { headers: { 'x-edit-token': a.editToken } })).status, 204);
+    assert.equal((await loesche(a.id, { headers: { 'x-edit-token': a.editToken } })).status, 404);
+    const { cookie } = await t.login();
+    assert.equal((await loesche(b.id, { cookie })).status, 204);
+    const c = (await kommentiere(p.id)).json;
+    assert.equal((await t.req('DELETE', `/api/posts/${p.id}`, { headers: { 'x-edit-token': p.editToken } })).status, 204);
+    assert.equal((await loesche(c.id, { cookie })).status, 404);
+  });
+});

@@ -70,6 +70,7 @@ describe('Export', () => {
     await t.req('POST', '/api/uploads', { raw: PNG, headers: { 'content-type': 'image/png' } }); // verwaist
     const p = await t.schreibe({ title: 'Erster Titel', body: `Foto: ![Balkon](${bild})`, tags: ['balkon'], coverImage: cover });
     await t.req('PUT', `/api/posts/${p.id}`, { body: { authorName: 'Anna', title: 'Neuer Titel', body: p.body, tags: ['balkon'], coverImage: cover, coverFocus: { x: 30, y: 10 } }, headers: { 'x-edit-token': p.editToken } });
+    await t.req('POST', `/api/posts/${p.id}/comments`, { body: { authorName: 'Dana', body: 'Toller Balkon!' } });
     const s = (await t.req('POST', '/api/suggestions', { body: { authorName: 'Bo', title: 'Matcha-Bar' }, headers: voter })).json;
     await t.req('POST', `/api/suggestions/${s.id}/comments`, { body: { authorName: 'Cem', body: 'Ja!' } });
   });
@@ -84,6 +85,9 @@ describe('Export', () => {
     assert.equal(posts[0].slug, 'neuer-titel');
     assert.deepEqual(posts[0].tags, ['balkon']);
     assert.deepEqual(posts[0].coverFocus, { x: 30, y: 10 });
+    assert.equal(posts[0].commentCount, 1);
+    assert.deepEqual(Object.keys(posts[0].comments[0]).sort(), ['author', 'body', 'createdAt', 'id']);
+    assert.equal(posts[0].comments[0].body, 'Toller Balkon!');
     assert.match(posts[0].body, /Foto/);
     assert.deepEqual(redirects, { 'erster-titel': 'neuer-titel' });
     const { suggestions } = lies('vorschlaege.json');

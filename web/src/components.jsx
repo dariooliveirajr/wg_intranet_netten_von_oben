@@ -57,6 +57,7 @@ export function PostKarte({ post, ebene = 3 }) {
       <H className="karte__titel"><Link to={`/blog/${encodeURIComponent(post.slug)}`}>{post.title}</Link></H>
       <p className="karte__meta">
         <Datum wert={post.createdAt} />{post.author ? <> · von {post.author}</> : null}
+        {post.commentCount > 0 && <> · {post.commentCount === 1 ? '1 Kommentar' : `${post.commentCount} Kommentare`}</>}
       </p>
       {post.excerpt && <p>{post.excerpt}</p>}
       <Tags tags={post.tags} />

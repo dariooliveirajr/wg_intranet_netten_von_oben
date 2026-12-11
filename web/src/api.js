@@ -67,6 +67,8 @@ const liveApi = {
   abstimmen: (id, dafuer) => anfrage(dafuer ? 'PUT' : 'DELETE', `/api/suggestions/${encodeURIComponent(id)}/vote`, { stimme: true }),
   kommentieren: (id, daten) => anfrage('POST', `/api/suggestions/${encodeURIComponent(id)}/comments`, { json: daten }),
   kommentarLoeschen: (id, kid, token) => anfrage('DELETE', `/api/suggestions/${encodeURIComponent(id)}/comments/${encodeURIComponent(kid)}`, { token }),
+  beitragKommentieren: (id, daten) => anfrage('POST', `/api/posts/${encodeURIComponent(id)}/comments`, { json: daten }),
+  beitragKommentarLoeschen: (id, kid, token) => anfrage('DELETE', `/api/posts/${encodeURIComponent(id)}/comments/${encodeURIComponent(kid)}`, { token }),
   upload: (datei) => anfrage('POST', '/api/uploads', { roh: datei, typ: datei.type }),
 };
 

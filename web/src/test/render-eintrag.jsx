@@ -5,7 +5,7 @@ export { default as App } from '../App.jsx';
 export { RouterProvider } from '../router.jsx';
 export { ModerationProvider } from '../auth.jsx';
 export { PostKarte, Paginierung, Tags } from '../components.jsx';
-export { BeitragAnsicht } from '../seiten/Beitrag.jsx';
+export { BeitragAnsicht, BeitragKommentare } from '../seiten/Beitrag.jsx';
 export { BlogListe } from '../seiten/Blog.jsx';
 export { ModerationZugang } from '../layout.jsx';
 export * as Token from '../lib/token.js';
